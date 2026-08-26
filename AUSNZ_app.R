@@ -3,7 +3,16 @@ library(afcharts)
 library(shiny)
 library(plotly)
 library(rsconnect)
+library(dplyr)
+library(sparklyr)
+library(pysparklyr)
+library(TradeDataTools)
+
+# Connect to Databricks
+sc <- TradeDataTools::connect_databricks()
 ###################   Data  ###################
+
+
 
 
 ###################  APP ######################
