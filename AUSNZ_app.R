@@ -132,7 +132,7 @@ ui <- fluidPage(
        #h3(textOutput("var_title")),
        
        #p(class = "section-description",
-         #textOutput("var_description")
+       #textOutput("var_description")
        #),
        
        #tags$small(
@@ -140,7 +140,7 @@ ui <- fluidPage(
        #  textOutput("var_source", inline = TRUE)
        #),
        
-      # plotlyOutput("chart", height = "600px")
+       # plotlyOutput("chart", height = "600px")
   ),
   
   ######################   INDEXED COMPARISON  ############################  
@@ -197,9 +197,9 @@ ui <- fluidPage(
     #),
     
     #checkboxInput(
-     # "diff_vs",
-     # "Use year-on-year changes (removes spurious trend correlation)",
-     # value = FALSE),
+    # "diff_vs",
+    # "Use year-on-year changes (removes spurious trend correlation)",
+    # value = FALSE),
     #helpText(
     #  "Two series that both trend over time (e.g. GDP and population) can show a high correlation purely because they share a common upward trend, not because they're actually related. Ticking this box correlates year-on-year changes instead of raw levels, which strips out shared trends and reveals whether the variables genuinely move together from one year to the next. This answers a different question to the levels correlation ('do they move together year to year?' vs 'do they trend together over time?') - it isn't strictly more correct, just a different, trend-robust lens, and it will typically show a lower r than the levels version."
     #),
