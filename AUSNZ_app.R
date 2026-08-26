@@ -107,21 +107,21 @@ ui <- fluidPage(
   div(
     class = "hero",
     h1(class = "hero-title",
-       "Australia / New Zealand FTA monitoring"
+       "Australia / New Zealand Beef imports monitoring"
     ),
     
     p(
       class = "hero-subtitle",
-      "Insert description of the app"
+      "The aim of this dashboard is to monitor the impact of increasing imports from Australia and New Zealand on UK beef production. "
     )
   ),
   
   div( ### Title and description ####
        class = "analysis-card",
        h2(class = "section-title",
-          "Single Variable Analysis"),
+          "Beef Imports"),
        p(class = "section-description",
-         "Select an economic indicator and explore its historical trend.")
+         "HMRC OTS pivot data")
        
        #selectInput(
        #  "Variable",
@@ -148,7 +148,7 @@ ui <- fluidPage(
   div( ### Title and description ####
        class = "analysis-card",
        h2(class = "section-title",
-          "Indexed Comparison"),
+          "UK domestic beef production"),
        p(class = "section-description",
          "Compare multiple economic indicators after rebasing them to a common base year."),
        
