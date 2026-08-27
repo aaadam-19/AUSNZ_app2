@@ -185,6 +185,16 @@ ui <- fluidPage(
   div( ### Title and description ####
        class = "analysis-card",
        h2(class = "section-title",
+          "The World of Beef"),
+       p(class = "section-description",
+         "HMRC OTS pivot data")
+       
+       # plotlyOutput("chart", height = "600px")
+  ),
+  
+  div( ### Title and description ####
+       class = "analysis-card",
+       h2(class = "section-title",
           "Beef Imports"),
        p(class = "section-description",
          "HMRC OTS pivot data")
