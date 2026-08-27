@@ -8,10 +8,67 @@ library(sparklyr)
 library(pysparklyr)
 library(TradeDataTools)
 
+######## QUERIES ########
+
 # Connect to Databricks
 sc <- TradeDataTools::connect_databricks()
-###################   Data  ###################
 
+DBI::dbGetQuery(sc, "SHOW CATALOGS")
+DBI::dbGetQuery(sc, "SHOW SCHEMAS IN prd_dash_lab")
+DBI::dbGetQuery(sc, "SHOW TABLES IN prd_dash_lab.euit_unrestricted")
+
+DBI::dbGetQuery(
+  sc,
+  "DESCRIBE prd_dash_lab.euit_unrestricted.imports_monthly_com_country_dispatch"
+)
+
+################### HS4 Data  ###################
+
+imports_monthly_hs4_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_hs4_country_dispatch`")
+
+AusNZ_Beef_df_HS4 <- imports_monthly_hs4_country_dispatch_tbl %>%
+  filter(country_name_dispatch %in% c("Australia", "New Zealand"),
+         hs4_code %in% c("0201", "0202")) %>%
+  group_by(country_name_dispatch, year)%>%
+  summarise(value     = sum(value)    / 1e6,
+            net_mass  = sum(net_mass) / 1e6,
+            .groups = "drop")%>%
+  collect()
+
+################### HS6 Data  ###################
+
+imports_monthly_hs6_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_hs6_country_dispatch`")
+
+AusNZ_Beef_df_HS6 <- imports_monthly_hs6_country_dispatch_tbl %>%
+  filter(country_name_dispatch %in% c("Australia", "New Zealand"),
+         hs6_code %in% c("021020", "160250")) %>%
+  group_by(country_name_dispatch, year)%>%
+  summarise(value     = sum(value)    / 1e6,
+            net_mass  = sum(net_mass) / 1e6,
+            .groups = "drop")%>%
+  collect()
+
+################### CN8 Data  ###################
+
+imports_monthly_com_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_com_country_dispatch`")
+
+AusNZ_Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
+  filter(country_name_dispatch %in% c("Australia", "New Zealand"),
+         com_code %in% c("02061095", "02062991", "02109951", "02109959", "16029061", "16029069")) %>%
+  group_by(country_name_dispatch, year)%>%
+  summarise(value     = sum(value)    / 1e6,
+            net_mass  = sum(net_mass) / 1e6,
+            .groups = "drop")%>%
+  collect()
+
+################### COMBINED BEEF DATA ###################
+
+AUSNZ_Beef_imports <- rbind(AusNZ_Beef_df_HS4, AusNZ_Beef_df_HS6, AusNZ_Beef_df_CN8)%>%
+  group_by(year, country_name_dispatch)%>%
+  summarise(value = sum(value),
+            net_mass = sum(net_mass))
+  
+  
 
 
 
@@ -116,7 +173,7 @@ ui <- fluidPage(
   div(
     class = "hero",
     h1(class = "hero-title",
-       "Australia / New Zealand Beef imports monitoring"
+       "Monitoring Australia / New Zealand Beef Imports"
     ),
     
     p(
@@ -131,23 +188,6 @@ ui <- fluidPage(
           "Beef Imports"),
        p(class = "section-description",
          "HMRC OTS pivot data")
-       
-       #selectInput(
-       #  "Variable",
-       #  "Choose a variable:",
-       #  choices = title_choices
-       #),
-       
-       #h3(textOutput("var_title")),
-       
-       #p(class = "section-description",
-       #textOutput("var_description")
-       #),
-       
-       #tags$small(
-       #  strong("Source: "),
-       #  textOutput("var_source", inline = TRUE)
-       #),
        
        # plotlyOutput("chart", height = "600px")
   ),
@@ -241,6 +281,19 @@ ui <- fluidPage(
 ) #close UI
 
 server <- function(input, output, session) {
+  
+  Beef_data_reactive({
+    
+    
+  })
+  
+  AusNZ_Beef_plot <- AUSNZ_Beef_imports%>%
+    select(-"net_mass")%>%
+    group_by(year)%>%
+    summarise(value = sum(value))
+  
+  ggplot(data = AusNZ_Beef_plot, aes(x = year, y = value))+
+    geom_line()
   
 }
 
