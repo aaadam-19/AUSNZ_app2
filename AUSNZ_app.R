@@ -1,7 +1,9 @@
 library(tidyverse)
+library(readxl)
 library(afcharts)
 library(shiny)
 library(plotly)
+library(treemapify)
 library(rsconnect)
 library(dplyr)
 library(sparklyr)
@@ -21,6 +23,28 @@ DBI::dbGetQuery(
   sc,
   "DESCRIBE prd_dash_lab.euit_unrestricted.imports_monthly_com_country_dispatch"
 )
+
+
+###################  World Beef #################
+
+World_beef_exports <- read_excel("World beef.xlsx")%>%
+  rename("2021" = "Exported value in 2021", 
+         "2022" = "Exported value in 2022",
+         "2023" = "Exported value in 2023",
+         "2024" =  "Exported value in 2024",
+         "2025" =  "Exported value in 2025")%>%
+  pivot_longer(cols = c("2021","2022","2023","2024", "2025") ,
+               names_to = "Year",
+               values_to = "Value")%>%
+  mutate(Value = Value/ 1e3)%>%
+  rename('Value_m' = 'Value')%>%
+  filter(!is.na(Exporters), Exporters != "World")%>%
+  slice(1:25)
+
+World_beef_imports <- read_excel("World beef.xlsx", sheet = "Imports")%>%
+  select("Importers", "Imported value in 2025")
+
+World_beef_years <- range(World_beef_exports$Year)
 
 ################### HS4 Data  ###################
 
@@ -66,7 +90,9 @@ AusNZ_Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
 AUSNZ_Beef_imports <- rbind(AusNZ_Beef_df_HS4, AusNZ_Beef_df_HS6, AusNZ_Beef_df_CN8)%>%
   group_by(year, country_name_dispatch)%>%
   summarise(value = sum(value),
-            net_mass = sum(net_mass))
+            net_mass = sum(net_mass))%>%
+  rename('value, £m' = 'value',
+         'Net mass, kg' = 'net_mass')
   
   
 
@@ -187,9 +213,13 @@ ui <- fluidPage(
        h2(class = "section-title",
           "The World of Beef"),
        p(class = "section-description",
-         "HMRC OTS pivot data")
+         "Trademap data 2021-2025"),
        
-       # plotlyOutput("chart", height = "600px")
+       selectInput("year", "Year:",
+                   choices = sort(unique(World_beef_exports$Year)),
+                   selected = "2025"),
+       
+       plotlyOutput("Beef_export_treemap", height = "650px")
   ),
   
   div( ### Title and description ####
@@ -291,6 +321,22 @@ ui <- fluidPage(
 ) #close UI
 
 server <- function(input, output, session) {
+  
+  filtered_data <- reactive({
+    World_beef_exports %>%
+      filter(Year ==input$year)
+  })
+  output$Beef_export_treemap <- renderPlotly({
+    plot_ly(filtered_data(),
+            type = "treemap",
+            labels = ~Exporters,
+            parents = "",
+            values = ~Value_m,
+            textinfo = "label+value+percent parent") %>%
+      layout(title = paste("Beef Exporters,", input$year))
+  })
+  
+  
   
   Beef_data_reactive({
     
