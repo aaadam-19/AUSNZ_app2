@@ -15,14 +15,14 @@ library(TradeDataTools)
 # Connect to Databricks
 sc <- TradeDataTools::connect_databricks()
 
-DBI::dbGetQuery(sc, "SHOW CATALOGS")
-DBI::dbGetQuery(sc, "SHOW SCHEMAS IN prd_dash_lab")
-DBI::dbGetQuery(sc, "SHOW TABLES IN prd_dash_lab.euit_unrestricted")
+#DBI::dbGetQuery(sc, "SHOW CATALOGS")
+#DBI::dbGetQuery(sc, "SHOW SCHEMAS IN prd_dash_lab")
+#DBI::dbGetQuery(sc, "SHOW TABLES IN prd_dash_lab.euit_unrestricted")
 
-DBI::dbGetQuery(
-  sc,
-  "DESCRIBE prd_dash_lab.euit_unrestricted.imports_monthly_com_country_dispatch"
-)
+#DBI::dbGetQuery(
+#  sc,
+#  "DESCRIBE prd_dash_lab.euit_unrestricted.imports_monthly_com_country_dispatch"
+#)
 
 
 ###################  World Beef #################
@@ -39,10 +39,24 @@ World_beef_exports <- read_excel("World beef.xlsx")%>%
   mutate(Value = Value/ 1e3)%>%
   rename('Value_m' = 'Value')%>%
   filter(!is.na(Exporters), Exporters != "World")%>%
-  slice(1:25)
+  group_by(Year)%>%
+  mutate(Percentage = 100 * Value_m / sum(Value_m, na.rm = TRUE))
+  
 
 World_beef_imports <- read_excel("World beef.xlsx", sheet = "Imports")%>%
-  select("Importers", "Imported value in 2025")
+  rename("2021" = "Imported value in 2021", 
+         "2022" = "Imported value in 2022",
+         "2023" = "Imported value in 2023",
+         "2024" =  "Imported value in 2024",
+         "2025" =  "Imported value in 2025")%>%
+  pivot_longer(cols = c("2021","2022","2023","2024", "2025") ,
+               names_to = "Year",
+               values_to = "Value")%>%
+  mutate(Value = Value/ 1e3)%>%
+  rename('Value_m' = 'Value')%>%
+  filter(!is.na(Importers), Importers != "World")%>%
+  group_by(Year)%>%
+  mutate(Percentage = 100 * Value_m / sum(Value_m, na.rm = TRUE))
 
 World_beef_years <- range(World_beef_exports$Year)
 
@@ -219,7 +233,11 @@ ui <- fluidPage(
                    choices = sort(unique(World_beef_exports$Year)),
                    selected = "2025"),
        
-       plotlyOutput("Beef_export_treemap", height = "650px")
+       sliderInput("top_n", "Number of Countries shown:",
+                   min = 5, max = 30, value = 19),
+       
+       plotlyOutput("Beef_export_treemap", height = "650px"),
+       plotlyOutput("Beef_import_treemap", height = "650px")
   ),
   
   div( ### Title and description ####
@@ -322,34 +340,62 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   
-  filtered_data <- reactive({
+  Export_filtered_data <- reactive({
     World_beef_exports %>%
-      filter(Year ==input$year)
+      filter(Year ==input$year) %>%
+      slice_max(Value_m, n = input$top_n)
   })
   output$Beef_export_treemap <- renderPlotly({
-    plot_ly(filtered_data(),
+    plot_ly(Export_filtered_data(),
             type = "treemap",
             labels = ~Exporters,
             parents = "",
             values = ~Value_m,
-            textinfo = "label+value+percent parent") %>%
-      layout(title = paste("Beef Exporters,", input$year))
+            text = ~paste0(round(Percentage, 1), "%"),
+            textinfo = "label+text",
+            customdata = ~Percentage,
+            hovertemplate = paste(
+              "<b>%{label}</b><br>",
+              "Exports: £%{value}m<br>",
+              "World Share: %{customdata:.1f}%<extra></extra>")) %>%
+      layout(title = paste("Top", input$top_n, "Beef Exporters,", input$year))
+  })
+  
+  Import_filtered_data <- reactive({
+    World_beef_imports %>%
+      filter(Year ==input$year) %>%
+      slice_max(Value_m, n = input$top_n)
+  })
+  output$Beef_import_treemap <- renderPlotly({
+    plot_ly(Import_filtered_data(),
+            type = "treemap",
+            labels = ~Importers,
+            parents = "",
+            values = ~Value_m,
+            text = ~paste0(round(Percentage, 1), "%"),
+            textinfo = "label+text",
+            customdata = ~Percentage,
+            hovertemplate = paste(
+              "<b>%{label}</b><br>",
+              "Imports: £%{value}m<br>",
+              "World Share: %{customdata:.1f}%<extra></extra>")) %>%
+      layout(title = paste("Top", input$top_n, "Beef Importers,", input$year))
   })
   
   
   
-  Beef_data_reactive({
+  #Beef_data_reactive({
     
     
-  })
+  #})
   
-  AusNZ_Beef_plot <- AUSNZ_Beef_imports%>%
-    select(-"net_mass")%>%
-    group_by(year)%>%
-    summarise(value = sum(value))
+  #AusNZ_Beef_plot <- AUSNZ_Beef_imports%>%
+  #  select(-"net_mass")%>%
+   # group_by(year)%>%
+   # summarise(value = sum(value))
   
-  ggplot(data = AusNZ_Beef_plot, aes(x = year, y = value))+
-    geom_line()
+  #ggplot(data = AusNZ_Beef_plot, aes(x = year, y = value))+
+   # geom_line()
   
 }
 
