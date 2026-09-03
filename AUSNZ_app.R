@@ -207,7 +207,7 @@ ui <- fluidPage(
 }
 
 .value-box-title {
-  font-size: 1rem;
+  font-size: 1.5rem;
   color: #6b7280;
   margin-bottom: 8px;
 }
@@ -447,7 +447,7 @@ server <- function(input, output, session) {
   
   output$UK_export_rank_box <- renderUI({
     row <- UK_export_row()
-    custom_value_box("UK Export Rank", if (nrow(row) == 0) "N/A" else paste0("#", row$Rank))
+    custom_value_box("UK Export Rank", if (nrow(row) == 0) "N/A" else paste0(row$Rank))
   })
   
   output$UK_export_value_box <- renderUI({
@@ -457,7 +457,7 @@ server <- function(input, output, session) {
   
   output$UK_import_rank_box <- renderUI({
     row <- UK_import_row()
-    custom_value_box("UK Import Rank", if (nrow(row) == 0) "N/A" else paste0("#", row$Rank))
+    custom_value_box("UK Import Rank", if (nrow(row) == 0) "N/A" else paste0(row$Rank))
   })
   
   output$UK_import_value_box <- renderUI({
