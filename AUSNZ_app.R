@@ -2,10 +2,10 @@ library(tidyverse)
 library(readxl)
 library(afcharts)
 library(shiny)
+library(shinydashboard)
 library(plotly)
 library(treemapify)
 library(rsconnect)
-library(dplyr)
 library(sparklyr)
 library(pysparklyr)
 library(TradeDataTools)
@@ -57,6 +57,10 @@ World_beef_imports <- read_excel("World beef.xlsx", sheet = "Imports")%>%
   filter(!is.na(Importers), Importers != "World")%>%
   group_by(Year)%>%
   mutate(Percentage = 100 * Value_m / sum(Value_m, na.rm = TRUE))
+
+UK_beef_exports_2025 <- World_beef_exports%>%
+  filter(Exporters == "United Kingdom", 
+         Year == "2025")
 
 World_beef_years <- range(World_beef_exports$Year)
 
@@ -113,6 +117,12 @@ AUSNZ_Beef_imports <- rbind(AusNZ_Beef_df_HS4, AusNZ_Beef_df_HS6, AusNZ_Beef_df_
 
 
 ###################  APP ######################
+custom_value_box <- function(title, value) {
+  div(class = "value-box",
+      div(class = "value-box-title", title),
+      div(class = "value-box-value", value)
+  )
+}
 
 ui <- fluidPage(
   
@@ -145,7 +155,7 @@ ui <- fluidPage(
       }
       
       .hero-subtitle {
-      font-size: 1.15rem;
+      font-size: 1.5rem;
       line-height: 1.7;
       color: #6b7280;
       max-width: 900px;
@@ -166,7 +176,7 @@ ui <- fluidPage(
       }
       
       .section-title {
-      font-size: 1.8rem;
+      font-size: 2.5rem;
       font-weight: 600;
       color: #1f2937;
       margin-bottom: 10px;
@@ -176,7 +186,7 @@ ui <- fluidPage(
       
       .section-description {
       color: #6b7280;
-      font-size: 1rem;
+      font-size: 1.5rem;
       line-height: 1.6;
       margin-bottom: 25px;
       }
@@ -187,7 +197,27 @@ ui <- fluidPage(
       margin-bottom: 25px;
       }
       
-      
+      .value-box {
+  background: white;
+  border: 3px solid #012169;
+  border-radius: 16px;
+  padding: 20px 25px;
+  text-align: center;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+
+.value-box-title {
+  font-size: 1rem;
+  color: #6b7280;
+  margin-bottom: 8px;
+}
+
+.value-box-value {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #012169;
+} 
+
       /* Footer section styles */
       
       .footer-section {
@@ -229,15 +259,30 @@ ui <- fluidPage(
        p(class = "section-description",
          "Trademap data 2021-2025"),
        
-       selectInput("year", "Year:",
-                   choices = sort(unique(World_beef_exports$Year)),
-                   selected = "2025"),
+       fluidRow(column(6,selectInput("year", "Year:",
+                                     choices = sort(unique(World_beef_exports$Year)),
+                                     selected = "2025")),
+                column(6,sliderInput("top_n", "Number of Countries shown:",
+                                     min = 5, max = 30, value = 20))),
        
-       sliderInput("top_n", "Number of Countries shown:",
-                   min = 5, max = 30, value = 19),
+       tabsetPanel(
+         tabPanel("Exports",
+                  fluidRow(
+                    column(6, uiOutput("UK_export_rank_box")),
+                    column(6, uiOutput("UK_export_value_box"))
+                  ),
+                  br(),
+                  plotlyOutput("Beef_export_treemap", height = "500px")
+                  ),
+         tabPanel("Imports",
+                  fluidRow(
+                    column(6, uiOutput("UK_import_rank_box")),
+                    column(6, uiOutput("UK_import_value_box"))
+                  ),
+                  br(),
+           plotlyOutput("Beef_import_treemap", height = "500px"))
+       )
        
-       plotlyOutput("Beef_export_treemap", height = "650px"),
-       plotlyOutput("Beef_import_treemap", height = "650px")
   ),
   
   div( ### Title and description ####
@@ -340,9 +385,14 @@ ui <- fluidPage(
 
 server <- function(input, output, session) {
   
-  Export_filtered_data <- reactive({
+  Export_rank <- reactive({
     World_beef_exports %>%
       filter(Year ==input$year) %>%
+      mutate(Rank = min_rank(desc(Value_m))) %>%
+      arrange(Rank)
+  })
+  Export_filtered_data <- reactive({
+    Export_rank() %>%
       slice_max(Value_m, n = input$top_n)
   })
   output$Beef_export_treemap <- renderPlotly({
@@ -361,9 +411,14 @@ server <- function(input, output, session) {
       layout(title = paste("Top", input$top_n, "Beef Exporters,", input$year))
   })
   
-  Import_filtered_data <- reactive({
+  Import_rank <- reactive({
     World_beef_imports %>%
       filter(Year ==input$year) %>%
+      mutate(Rank = min_rank(desc(Value_m))) %>%
+      arrange(Rank)
+  })
+  Import_filtered_data <- reactive({
+    Import_rank() %>%
       slice_max(Value_m, n = input$top_n)
   })
   output$Beef_import_treemap <- renderPlotly({
@@ -380,6 +435,34 @@ server <- function(input, output, session) {
               "Imports: £%{value}m<br>",
               "World Share: %{customdata:.1f}%<extra></extra>")) %>%
       layout(title = paste("Top", input$top_n, "Beef Importers,", input$year))
+  })
+  
+  UK_export_row <- reactive({
+    Export_rank() %>% filter(Exporters == "United Kingdom")
+  })
+  
+  UK_import_row <- reactive({
+    Import_rank() %>% filter(Importers == "United Kingdom")
+  })
+  
+  output$UK_export_rank_box <- renderUI({
+    row <- UK_export_row()
+    custom_value_box("UK Export Rank", if (nrow(row) == 0) "N/A" else paste0("#", row$Rank))
+  })
+  
+  output$UK_export_value_box <- renderUI({
+    row <- UK_export_row()
+    custom_value_box("UK Export Value", if (nrow(row) == 0) "N/A" else paste0("£", scales::comma(row$Value_m, accuracy = 0.1), "m"))
+  })
+  
+  output$UK_import_rank_box <- renderUI({
+    row <- UK_import_row()
+    custom_value_box("UK Import Rank", if (nrow(row) == 0) "N/A" else paste0("#", row$Rank))
+  })
+  
+  output$UK_import_value_box <- renderUI({
+    row <- UK_import_row()
+    custom_value_box("UK Export Value", if (nrow(row) == 0) "N/A" else paste0("£", scales::comma(row$Value_m, accuracy = 0.1), "m"))
   })
   
   
