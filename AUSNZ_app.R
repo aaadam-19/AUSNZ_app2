@@ -307,14 +307,14 @@ ui <- fluidPage(
        h3(class = "subsection-title",
           "Where does UK beef come from?"),
        
-       fluidRow(column(6,
+       fluidRow(column(3,
                        sliderInput("tree_year", "Year:",
                                    min = min(Beef_imports$year), max = max(Beef_imports$year),
                                    value = max(Beef_imports$year), step = 1, sep = ""),
                        
                        sliderInput("tree_top_n", "Number of countries shown:",
                                    min = 3, max = 15, value = 10)),
-                column(12,
+                column(9,
                        plotlyOutput("Top_importers_treemap", height = "300px"))
                 ),
        
