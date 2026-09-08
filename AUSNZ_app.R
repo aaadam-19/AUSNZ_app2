@@ -307,15 +307,23 @@ ui <- fluidPage(
        h3(class = "subsection-title",
           "Where does UK beef come from?"),
        
-       fluidRow(column(6,selectInput("metric", "Measure",
+       fluidRow(column(6,
+                       sliderInput("tree_year", "Year:",
+                                   min = min(Beef_imports$year), max = max(Beef_imports$year),
+                                   value = max(Beef_imports$year), step = 1, sep = ""),
+                       
+                       sliderInput("tree_top_n", "Number of countries shown:",
+                                   min = 3, max = 15, value = 10)),
+                column(12,
+                       plotlyOutput("Top_importers_treemap", height = "300px"))
+                ),
+       
+       fluidRow(column(6,
+                       selectInput("metric", "Measure",
                                      choices = c( "Value (£m)" = "value",
-                                                  "Net Mass (kg)" = "net_mass")))),
+                                                  "Net Mass (kt)" = "net_mass")))),
        fluidRow(
          column(12, plotlyOutput("Total_imports_chart", height = "350px"))
-       ),
-       br(),
-       fluidRow(
-         column(12, plotlyOutput("Top5_import_chart", height = "350px"))
        )
 
   ),
@@ -459,10 +467,34 @@ server <- function(input, output, session) {
     custom_value_box("UK Export Value", if (nrow(row) == 0) "N/A" else paste0("£", scales::comma(row$Value_m, accuracy = 0.1), "m"))
   })
   
-#######################  HMRC Beef data   ##########################################  
+#######################  HMRC Beef data   ##########################################
+  
+  Top_importers_treemap <- reactive({
+    Beef_imports %>%
+      filter(year == input$tree_year) %>%
+      group_by(country_name_dispatch) %>%
+      summarise(total = sum(.data[[input$metric]], na.rm = TRUE), .groups = "drop") %>%
+      slice_max(total, n = input$tree_top_n)
+  })
+  
+  output$Top_importers_treemap <- renderPlotly({
+    df <- Top_importers_treemap()
+    
+    plot_ly(df,
+            type = "treemap",
+            labels = ~country_name_dispatch,
+            parents = "",
+            values = ~total,
+            textinfo = "label+value+percent parent",
+            hovertemplate = paste0("<b>%{label}</b><br>",
+                                   metric_label(), ": %{value}<br>",
+                                   "%{percentParent}<extra></extra>")) %>%
+      layout(title = paste("Top", input$tree_top_n, "UK Beef Import Sources,", input$tree_year))
+  })
+  
   
   metric_label <- reactive({
-    if (input$metric == "value") "Value (£m)" else "Net Mass (kg)"
+    if (input$metric == "value") "Value (£m)" else "Net Mass (kt)"
   })
   
   # Total UK imports, all countries combined
