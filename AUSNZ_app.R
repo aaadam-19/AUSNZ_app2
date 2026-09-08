@@ -68,9 +68,8 @@ World_beef_years <- range(World_beef_exports$Year)
 
 imports_monthly_hs4_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_hs4_country_dispatch`")
 
-AusNZ_Beef_df_HS4 <- imports_monthly_hs4_country_dispatch_tbl %>%
-  filter(country_name_dispatch %in% c("Australia", "New Zealand"),
-         hs4_code %in% c("0201", "0202")) %>%
+Beef_df_HS4 <- imports_monthly_hs4_country_dispatch_tbl %>%
+  filter(hs4_code %in% c("0201", "0202")) %>%
   group_by(country_name_dispatch, year)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
@@ -81,9 +80,8 @@ AusNZ_Beef_df_HS4 <- imports_monthly_hs4_country_dispatch_tbl %>%
 
 imports_monthly_hs6_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_hs6_country_dispatch`")
 
-AusNZ_Beef_df_HS6 <- imports_monthly_hs6_country_dispatch_tbl %>%
-  filter(country_name_dispatch %in% c("Australia", "New Zealand"),
-         hs6_code %in% c("021020", "160250")) %>%
+Beef_df_HS6 <- imports_monthly_hs6_country_dispatch_tbl %>%
+  filter(hs6_code %in% c("021020", "160250")) %>%
   group_by(country_name_dispatch, year)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
@@ -94,9 +92,8 @@ AusNZ_Beef_df_HS6 <- imports_monthly_hs6_country_dispatch_tbl %>%
 
 imports_monthly_com_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_com_country_dispatch`")
 
-AusNZ_Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
-  filter(country_name_dispatch %in% c("Australia", "New Zealand"),
-         com_code %in% c("02061095", "02062991", "02109951", "02109959", "16029061", "16029069")) %>%
+Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
+  filter(com_code %in% c("02061095", "02062991", "02109951", "02109959", "16029061", "16029069")) %>%
   group_by(country_name_dispatch, year)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
@@ -104,17 +101,22 @@ AusNZ_Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
   collect()
 
 ################### COMBINED BEEF DATA ###################
+eu_countries <- c( "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus",
+  "Czech Republic", "Denmark", "Estonia", "Finland", "France",
+  "Germany", "Greece", "Hungary", "Ireland", "Italy",
+  "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands",
+  "Poland", "Portugal", "Romania", "Slovakia", "Slovenia",
+  "Spain", "Sweden")
 
-AUSNZ_Beef_imports <- rbind(AusNZ_Beef_df_HS4, AusNZ_Beef_df_HS6, AusNZ_Beef_df_CN8)%>%
-  group_by(year, country_name_dispatch)%>%
+Beef_imports <- rbind(Beef_df_HS4, Beef_df_HS6, Beef_df_CN8)%>%
+  mutate(EU_status = if_else(
+    country_name_dispatch %in% eu_countries, "EU","Non-EU")) %>%
+  group_by(year, country_name_dispatch, EU_status)%>%
   summarise(value = sum(value),
-            net_mass = sum(net_mass))%>%
-  rename('value, £m' = 'value',
-         'Net mass, kg' = 'net_mass')
+            net_mass = sum(net_mass),
+            .groups = "drop")%>%
+  filter(year != 2026)
   
-  
-
-
 
 ###################  APP ######################
 custom_value_box <- function(title, value) {
@@ -191,6 +193,15 @@ ui <- fluidPage(
       margin-bottom: 25px;
       }
       
+      .subsection-title {
+      font-size: 1.8rem;
+      font-weight: 600;
+      color: #1f2937;
+      margin: 25px 0 15px 0;
+      padding-left: 12px;
+      border-left: 4px solid #012169;
+      }
+      
       /* Inputs */
       
       .control-section {
@@ -198,25 +209,25 @@ ui <- fluidPage(
       }
       
       .value-box {
-  background: white;
-  border: 3px solid #012169;
-  border-radius: 16px;
-  padding: 20px 25px;
-  text-align: center;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.06);
-}
+      background: white;
+      border: 3px solid #012169;
+      border-radius: 16px;
+      padding: 20px 25px;
+      text-align: center;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      }
 
-.value-box-title {
-  font-size: 1.5rem;
-  color: #6b7280;
-  margin-bottom: 8px;
-}
+      .value-box-title {
+      font-size: 1.5rem;
+      color: #6b7280;
+      margin-bottom: 8px;
+      }
 
-.value-box-value {
-  font-size: 2.2rem;
-  font-weight: 700;
-  color: #012169;
-} 
+      .value-box-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #012169;
+      } 
 
       /* Footer section styles */
       
@@ -257,7 +268,7 @@ ui <- fluidPage(
        h2(class = "section-title",
           "The World of Beef"),
        p(class = "section-description",
-         "Trademap data 2021-2025"),
+         "This section is using Trademap data from 2021-2025, with 'beef' defined as HS4 codes 0201 and 0202."),
        
        fluidRow(column(6,selectInput("year", "Year:",
                                      choices = sort(unique(World_beef_exports$Year)),
@@ -290,9 +301,23 @@ ui <- fluidPage(
        h2(class = "section-title",
           "Beef Imports"),
        p(class = "section-description",
-         "HMRC OTS pivot data")
+         "This section uses HMRC OTS pivot data. Here 'Beef' is defined as the following codes:
+         0201, 0202, 021020, 160250, 02061095, 02062991, 02109951, 02109959, 16029061 and 16029069."),
        
-       # plotlyOutput("chart", height = "600px")
+       h3(class = "subsection-title",
+          "Where does UK beef come from?"),
+       
+       fluidRow(column(6,selectInput("metric", "Measure",
+                                     choices = c( "Value (£m)" = "value",
+                                                  "Net Mass (kg)" = "net_mass")))),
+       fluidRow(
+         column(12, plotlyOutput("Total_imports_chart", height = "350px"))
+       ),
+       br(),
+       fluidRow(
+         column(12, plotlyOutput("Top5_import_chart", height = "350px"))
+       )
+
   ),
   
   ######################   INDEXED COMPARISON  ############################  
@@ -339,37 +364,6 @@ ui <- fluidPage(
     helpText(
       "Each point is one year. The line connecting points follows chronological order, so you can see the path the relationship has taken over time rather than just a static scatter. The grey trend line is a simple linear fit (OLS) and the correlation coefficient below the chart summarises how closely the two variables move together on a scale from -1 (perfectly opposite) to +1 (perfectly aligned)."
     )
-    
-    #checkboxInput(
-    #  "standardise_vs",
-    #  "Standardise variables (z-scores)",
-    #  value = FALSE),
-    #helpText(
-    #  "Rescales both variables to the same units - standard deviations from their own mean - so a variable measured in billions and one measured in percentage points can be compared on the same axes without one visually dominating the other. This changes the scale of the chart but does not change the correlation coefficient itself."
-    #),
-    
-    #checkboxInput(
-    # "diff_vs",
-    # "Use year-on-year changes (removes spurious trend correlation)",
-    # value = FALSE),
-    #helpText(
-    #  "Two series that both trend over time (e.g. GDP and population) can show a high correlation purely because they share a common upward trend, not because they're actually related. Ticking this box correlates year-on-year changes instead of raw levels, which strips out shared trends and reveals whether the variables genuinely move together from one year to the next. This answers a different question to the levels correlation ('do they move together year to year?' vs 'do they trend together over time?') - it isn't strictly more correct, just a different, trend-robust lens, and it will typically show a lower r than the levels version."
-    #),
-    
-    #selectInput(
-    #  inputId = "x_var",
-    #  label = "Choose x axis variable:",
-    #  choices = title_choices),
-    #
-    #selectInput(
-    #  inputId = "y_var",
-    #  label = "Choose y axis variable:",
-    #  choices = title_choices),
-    
-    #br(),
-    
-    #plotlyOutput("chart2", width = "100%", height = "600px"),
-    #verbatimTextOutput("corr_text")
   ), # close div
   
   div(class = "footer-section",
@@ -465,21 +459,56 @@ server <- function(input, output, session) {
     custom_value_box("UK Export Value", if (nrow(row) == 0) "N/A" else paste0("£", scales::comma(row$Value_m, accuracy = 0.1), "m"))
   })
   
+#######################  HMRC Beef data   ##########################################  
   
+  metric_label <- reactive({
+    if (input$metric == "value") "Value (£m)" else "Net Mass (kg)"
+  })
   
-  #Beef_data_reactive({
+  # Total UK imports, all countries combined
+  Total_imports_by_year <- reactive({
+    Beef_imports %>%
+      group_by(year) %>%
+      summarise(total = sum(.data[[input$metric]], na.rm = TRUE), 
+               .groups = "drop")
+  })
+  
+  group_colors <- c(
+    "EU"                        = "#12436D",
+    "Brazil"                    = "#28A197",
+    "Australia"                 = "#801650",
+    "New Zealand"               = "#F46A25",
+    "Uruguay"                   = "#3D3D3D",
+    "Other"                     = "#A285D1"
+  )
+  
+  Selected_countries <- c("Brazil", "Australia", "New Zealand", "Uruguay")
+  
+  Total_imports_by_year <- reactive({
+    Beef_imports %>%
+      mutate(group_label = case_when(
+        EU_status == "EU" ~ "EU",
+        country_name_dispatch %in% Selected_countries ~ country_name_dispatch,
+        TRUE ~ "Other"
+      )) %>%
+      group_by(year, group_label) %>%
+      summarise(total = sum(.data[[input$metric]], na.rm = TRUE), .groups = "drop") %>%
+      complete(year, group_label = names(group_colors), fill = list(total = 0)) %>%
+      mutate(group_label = factor(group_label, levels = names(group_colors)))
+  })
+  
+  output$Total_imports_chart <- renderPlotly({
+    df <- Total_imports_by_year()
     
-    
-  #})
-  
-  #AusNZ_Beef_plot <- AUSNZ_Beef_imports%>%
-  #  select(-"net_mass")%>%
-   # group_by(year)%>%
-   # summarise(value = sum(value))
-  
-  #ggplot(data = AusNZ_Beef_plot, aes(x = year, y = value))+
-   # geom_line()
-  
+    plot_ly(df, x = ~year, y = ~total, color = ~group_label,
+            colors = group_colors, type = "bar") %>%
+      layout(title = "Total UK Beef Imports by Year",
+             xaxis = list(title = "Year", type = "category"),
+             yaxis = list(title = metric_label()),
+             barmode = "stack",
+             legend = list(title = list(text = "Source")))
+  })
+
 }
 
 shinyApp(ui = ui, server = server)
