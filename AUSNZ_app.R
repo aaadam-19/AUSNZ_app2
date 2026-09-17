@@ -10,21 +10,6 @@ library(sparklyr)
 library(pysparklyr)
 library(TradeDataTools)
 
-######## QUERIES ########
-
-# Connect to Databricks
-sc <- TradeDataTools::connect_databricks()
-
-#DBI::dbGetQuery(sc, "SHOW CATALOGS")
-#DBI::dbGetQuery(sc, "SHOW SCHEMAS IN prd_dash_lab")
-#DBI::dbGetQuery(sc, "SHOW TABLES IN prd_dash_lab.euit_unrestricted")
-
-#DBI::dbGetQuery(
-#  sc,
-#  "DESCRIBE prd_dash_lab.euit_unrestricted.imports_monthly_com_country_dispatch"
-#)
-
-
 ###################  World Beef #################
 
 World_beef_exports <- read_excel("World beef.xlsx")%>%
@@ -64,41 +49,11 @@ UK_beef_exports_2025 <- World_beef_exports%>%
 
 World_beef_years <- range(World_beef_exports$Year)
 
-################### HS4 Data  ###################
+################### Beef OTS by TRQ codes  ###################
 
-imports_monthly_hs4_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_hs4_country_dispatch`")
-
-Beef_df_HS4 <- imports_monthly_hs4_country_dispatch_tbl %>%
-  filter(hs4_code %in% c("0201", "0202")) %>%
-  group_by(country_name_dispatch, year)%>%
-  summarise(value     = sum(value)    / 1e6,
-            net_mass  = sum(net_mass) / 1e6,
-            .groups = "drop")%>%
-  collect()
-
-################### HS6 Data  ###################
-
-imports_monthly_hs6_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_hs6_country_dispatch`")
-
-Beef_df_HS6 <- imports_monthly_hs6_country_dispatch_tbl %>%
-  filter(hs6_code %in% c("021020", "160250")) %>%
-  group_by(country_name_dispatch, year)%>%
-  summarise(value     = sum(value)    / 1e6,
-            net_mass  = sum(net_mass) / 1e6,
-            .groups = "drop")%>%
-  collect()
-
-################### CN8 Data  ###################
-
-imports_monthly_com_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`imports_monthly_com_country_dispatch`")
-
-Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
-  filter(com_code %in% c("02061095", "02062991", "02109951", "02109959", "16029061", "16029069")) %>%
-  group_by(country_name_dispatch, year)%>%
-  summarise(value     = sum(value)    / 1e6,
-            net_mass  = sum(net_mass) / 1e6,
-            .groups = "drop")%>%
-  collect()
+Beef_df_HS4 <- read_excel("Beef_df_HS4.xlsx")
+Beef_df_HS6 <- read_excel("Beef_df_HS6.xlsx")
+Beef_df_CN8 <- read_excel("Beef_df_CN8.xlsx")
 
 ################### COMBINED BEEF DATA ###################
 eu_countries <- c( "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus",
@@ -116,7 +71,17 @@ Beef_imports <- rbind(Beef_df_HS4, Beef_df_HS6, Beef_df_CN8)%>%
             net_mass = sum(net_mass),
             .groups = "drop")%>%
   filter(year != 2026)
-  
+
+
+############## UK Production Codes :(0201, 0202) #################
+
+UK_beef_production <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Beef_and_Veal_Qtr") %>%
+  mutate(`UK Production` = as.numeric(`UK Production`)) %>%
+  group_by(Year) %>%
+  summarise(`UK Production` = sum(`UK Production`, na.rm = TRUE),
+    .groups = "drop") %>%
+  filter(Year != 2026)
+
 
 ###################  APP ######################
 custom_value_box <- function(title, value) {
@@ -305,7 +270,7 @@ ui <- fluidPage(
          0201, 0202, 021020, 160250, 02061095, 02062991, 02109951, 02109959, 16029061 and 16029069."),
        
        h3(class = "subsection-title",
-          "Where does UK beef come from?"),
+          "Where do UK beef imports come from?"),
        
        fluidRow(column(3,
                        sliderInput("tree_year", "Year:",
@@ -335,16 +300,10 @@ ui <- fluidPage(
        h2(class = "section-title",
           "UK domestic beef production"),
        p(class = "section-description",
-         "Compare multiple economic indicators after rebasing them to a common base year."),
+         "This section uses UK domestic production of beef and veal (0201 and 0202) to produce a picture of UK beef consumption."),
        
-       p(h4("Using the drop downs below you can compare between multiple varables overtime, choosing a year of comparison to index the variables. " )),
-       
-       helpText(
-         "Log scale makes it easier to compare growth paths when variables have very different growth rates. Equal vertical distances represent equal percentage changes rather than equal absolute index changes."
-       ),
-       helpText(
-         "This is recommended when comparing variables such as GDP, debt, exports and population over long periods. A log scale highlights relative (%) growth rather than absolute increases."
-       )
+       plotlyOutput("UK_Production_chart", height = "350px")
+
        #selectInput("CompareVars", "Choose variables to compare:",
        #            choices  = title_choices,
        #            multiple = TRUE),
@@ -537,6 +496,18 @@ server <- function(input, output, session) {
       layout(title = "Total UK Beef Imports by Year",
              xaxis = list(title = "Year", type = "category"),
              yaxis = list(title = metric_label()),
+             barmode = "stack",
+             legend = list(title = list(text = "Source")))
+  })
+  
+  #############  UK Production   ##############
+  
+  output$UK_Production_chart <- renderPlotly({
+    
+    plot_ly(UK_beef_production, x = ~Year, y = ~`UK Production`, type = "bar") %>%
+      layout(title = "Total UK Beef Production by Year",
+             xaxis = list(title = "Year"),
+             yaxis = list(title = "mass, kt"),
              barmode = "stack",
              legend = list(title = list(text = "Source")))
   })
