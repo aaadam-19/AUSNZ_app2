@@ -82,6 +82,17 @@ UK_beef_production <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Be
     .groups = "drop") %>%
   filter(Year != 2026)
 
+Global_beef_prices <- read_excel("Global_beef_prices.xlsx") %>%
+  mutate(USD_t = Value * 22.0462262)%>% #cent per pound in usd/t
+  mutate(Year = year(Date)) %>%
+  group_by(Year) %>%
+  summarise(USD_t = mean(USD_t, na.rm = TRUE),
+            .groups = "drop")%>%
+  filter(Year != 2026)
+
+Combined_production <- UK_beef_production %>%
+  left_join(Global_beef_prices, by = "Year")
+
 
 ###################  APP ######################
 custom_value_box <- function(title, value) {
@@ -504,12 +515,21 @@ server <- function(input, output, session) {
   
   output$UK_Production_chart <- renderPlotly({
     
-    plot_ly(UK_beef_production, x = ~Year, y = ~`UK Production`, type = "bar") %>%
+    plot_ly(Combined_production, x = ~Year, y = ~`UK Production`, type = "bar", name = "UK Beef Production")%>%
+      add_trace(y = ~USD_t, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
+                line = list(color = "#F46A25", width = 2)) %>%
       layout(title = "Total UK Beef Production by Year",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
+             yaxis2 = list(title = "Price (USD/t)",
+               overlaying = "y",
+               side = "right"),
              barmode = "stack",
-             legend = list(title = list(text = "Source")))
+             legend = list(x = 1.05,
+                           y = 1,
+                           title = list(text = "Legend")),
+             margin = list(r=100))
+
   })
 
 }
