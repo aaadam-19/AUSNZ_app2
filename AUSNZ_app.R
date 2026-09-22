@@ -90,6 +90,18 @@ Global_beef_prices <- read_excel("Global_beef_prices.xlsx") %>%
             .groups = "drop")%>%
   filter(Year != 2026)
 
+GB_beef_prices <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
+  slice(-(1:2))%>%
+  rename(Year = Month,
+         Price_pkg ='All prime')%>%
+  mutate(Price_pkg = as.numeric(Price_pkg)) %>%
+  mutate(Year = year(Year)) %>%
+  group_by(Year) %>%
+  summarise(Price_pkg = mean(Price_pkg, na.rm = TRUE),
+            .groups = "drop")%>%
+  filter(Year != 2026)
+  
+
 Combined_production <- UK_beef_production %>%
   left_join(Global_beef_prices, by = "Year")
 
@@ -434,7 +446,7 @@ server <- function(input, output, session) {
   
   output$UK_import_value_box <- renderUI({
     row <- UK_import_row()
-    custom_value_box("UK Export Value", if (nrow(row) == 0) "N/A" else paste0("£", scales::comma(row$Value_m, accuracy = 0.1), "m"))
+    custom_value_box("UK Import Value", if (nrow(row) == 0) "N/A" else paste0("£", scales::comma(row$Value_m, accuracy = 0.1), "m"))
   })
   
 #######################  HMRC Beef data   ##########################################
@@ -515,7 +527,8 @@ server <- function(input, output, session) {
   
   output$UK_Production_chart <- renderPlotly({
     
-    plot_ly(Combined_production, x = ~Year, y = ~`UK Production`, type = "bar", name = "UK Beef Production")%>%
+    plot_ly(Combined_production, x = ~Year)%>%
+      add_bars(y = ~`UK Production`, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
       add_trace(y = ~USD_t, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
                 line = list(color = "#F46A25", width = 2)) %>%
       layout(title = "Total UK Beef Production by Year",

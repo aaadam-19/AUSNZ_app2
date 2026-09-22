@@ -80,21 +80,24 @@ Beef_imports <- rbind(Beef_df_HS4, Beef_df_HS6, Beef_df_CN8)%>%
 
 ##################  IMPORT WEIGHT - BONE IN ###################
 
-Bone_out_list <- c("020130000","020130001","020130003","020130009",
-                   "020230100","020230500","020230900","020230901",
-                   "020230909")
+Boneless_list <- c("020130","020230")
 
-Bone_in_list <- c("020110000","020110100","020110900","020120110",
-                  "020120190","020120200","020120210","020120290",
-                  "020120300","020120310","020120390","020120500",
-                  "020120510","020120590","020120900","020120901",
-                  "020120909","020210000","020220100","020220300",
-                  "020220500","020220900")
+Bone_in_list <- c("020110","020120","020210", "020220")
 
-UK_mass_imports <- imports_monthly_com_country_dispatch_tbl %>%
-  filter(com_code %in% c(Bone_out_list, Bone_in_list))%>%
-  group_by(com_code,country_name_dispatch, year)%>%
+UK_mass_imports <- imports_monthly_hs6_country_dispatch_tbl %>%
+  filter(hs6_code %in% c(Boneless_list, Bone_in_list))%>%
+  group_by(hs6_code,country_name_dispatch, year)%>%
   summarise(net_mass  = sum(net_mass) / 1e6,
             .groups = "drop")%>%
+  mutate(net_mass = if_else(hs6_code %in% Boneless_list,
+                            net_mass *1.4,
+                            net_mass))%>%
   collect()
   
+UK_mass_imports <- UK_mass_imports%>%
+  rename(Year = year)%>%
+  group_by(Year)%>%
+  summarise(net_mass = sum(net_mass))%>%
+  filter(Year != 2026)
+
+writexl::write_xlsx(UK_mass_imports,"UK_mass_imports.xlsx")
