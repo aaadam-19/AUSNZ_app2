@@ -80,6 +80,7 @@ UK_beef_production <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Be
   group_by(Year) %>%
   summarise(`UK Production` = sum(`UK Production`, na.rm = TRUE),
     .groups = "drop") %>%
+  rename(Domestic_production =`UK Production`)%>%
   filter(Year != 2026)
 
 Global_beef_prices <- read_excel("Global_beef_prices.xlsx") %>%
@@ -101,10 +102,18 @@ GB_beef_prices <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
             .groups = "drop")%>%
   filter(Year != 2026)
   
+UK_mass_imports <- read_excel("UK_mass_imports.xlsx")%>%
+  rename(Year = year)
 
 Combined_production <- UK_beef_production %>%
-  left_join(Global_beef_prices, by = "Year")
+  left_join(Global_beef_prices, by = "Year")%>%
+  left_join(GB_beef_prices, by = "Year")%>%
+  left_join(UK_mass_imports, by = "Year")%>%
+  rename(Beef_imports = net_mass)
 
+UK_Production_price <- Combined_production%>%
+  select(Year, Domestic_production, Price_pkg, Beef_imports)%>%
+  na.omit
 
 ###################  APP ######################
 custom_value_box <- function(title, value) {
@@ -325,7 +334,11 @@ ui <- fluidPage(
        p(class = "section-description",
          "This section uses UK domestic production of beef and veal (0201 and 0202) to produce a picture of UK beef consumption."),
        
-       plotlyOutput("UK_Production_chart", height = "350px")
+       plotlyOutput("UK_Production_chart", height = "350px"),
+       br(),
+       
+       plotlyOutput("UK_Production_chart2", height = "350px")
+       
 
        #selectInput("CompareVars", "Choose variables to compare:",
        #            choices  = title_choices,
@@ -528,7 +541,7 @@ server <- function(input, output, session) {
   output$UK_Production_chart <- renderPlotly({
     
     plot_ly(Combined_production, x = ~Year)%>%
-      add_bars(y = ~`UK Production`, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
+      add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
       add_trace(y = ~USD_t, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
                 line = list(color = "#F46A25", width = 2)) %>%
       layout(title = "Total UK Beef Production by Year",
@@ -542,7 +555,26 @@ server <- function(input, output, session) {
                            y = 1,
                            title = list(text = "Legend")),
              margin = list(r=100))
-
+  })
+  
+  output$UK_Production_chart2 <- renderPlotly({
+    
+    plot_ly(UK_Production_price, x = ~Year)%>%
+      add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
+      add_bars(y = ~Beef_imports, name = "UK Beef Imports",marker = list(color = "#28A197")) %>%
+      add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK farmgate price", yaxis = "y2",
+                line = list(color = "#F46A25", width = 2)) %>%
+      layout(title = "Domestic v Imported Beef",
+             xaxis = list(title = "Year"),
+             yaxis = list(title = "mass, kt"),
+             yaxis2 = list(title = "Price (GBP/kg)",
+                           overlaying = "y",
+                           side = "right"),
+             barmode = "stack",
+             legend = list(x = 1.05,
+                           y = 1,
+                           title = list(text = "Legend")),
+             margin = list(r=100))
   })
 
 }
