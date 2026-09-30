@@ -78,15 +78,26 @@ UK_beef_production <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Be
   mutate(`UK Production` = as.numeric(`UK Production`)) %>%
   group_by(Year) %>%
   summarise(`UK Production` = sum(`UK Production`, na.rm = TRUE),
-    .groups = "drop") %>%
+            .groups = "drop") %>%
   rename(Domestic_production =`UK Production`)%>%
   filter(Year != 2026)
 
+UK_beef_production_q <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Beef_and_Veal_Qtr") %>%
+  mutate(`UK Production` = as.numeric(`UK Production`),
+         Quarter = sub(" *\\(.*\\)$", "", Quarter),
+         Year_Qs = paste0(Year, "-", Quarter)) %>%
+  filter(Year >= 2020, Year != 2026) %>%
+  group_by(Year_Qs) %>%
+  summarise(`UK Production` = sum(`UK Production`, na.rm = TRUE),
+    .groups = "drop") %>%
+  rename(Domestic_production =`UK Production`)%>%
+  filter(!grepl("^2026-", Year_Qs))
+
 Global_beef_prices <- read_excel("Global_beef_prices.xlsx") %>%
-  mutate(USD_t = Value * 22.0462262)%>% #cent per pound in usd/t
+  mutate(USD_kg = Value * 2.20462262/100)%>% #cent per pound in usd/kg
   mutate(Year = year(Date)) %>%
   group_by(Year) %>%
-  summarise(USD_t = mean(USD_t, na.rm = TRUE),
+  summarise(USD_kg = mean(USD_kg, na.rm = TRUE),
             .groups = "drop")%>%
   filter(Year != 2026)
 
@@ -100,9 +111,31 @@ GB_beef_prices <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
   summarise(Price_pkg = mean(Price_pkg, na.rm = TRUE),
             .groups = "drop")%>%
   filter(Year != 2026)
+
+GB_beef_prices_q <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
+  slice(-(1:2))%>%
+  rename(Date = Month,
+         Price_pkg ='All prime')%>%
+  mutate(
+    Date = as.Date(Date),
+    Price_pkg = as.numeric(Price_pkg)/100,
+    Year = lubridate::year(Date),
+    Quarter = paste0("Q", lubridate::quarter(Date)),
+    Year_Qs = paste0(Year, "-", Quarter)
+  ) %>%
+  group_by(Year_Qs) %>%
+  summarise(Price_pkg = mean(Price_pkg, na.rm = TRUE),
+            .groups = "drop")%>%
+  filter(!grepl("^2026-", Year_Qs))
   
 UK_mass_imports <- read_excel("UK_mass_imports.xlsx")%>%
   rename(Year = year)
+
+#################### Combinations ##################
+
+Combined_UK_production_q <- UK_beef_production_q %>%
+  left_join(GB_beef_prices_q, by = "Year_Qs")
+  
 
 Combined_production <- UK_beef_production %>%
   left_join(Global_beef_prices, by = "Year")%>%
@@ -111,7 +144,7 @@ Combined_production <- UK_beef_production %>%
   rename(Beef_imports = net_mass)
 
 UK_Production_price <- Combined_production%>%
-  select(Year, Domestic_production, Price_pkg, Beef_imports)%>%
+  select(Year, Domestic_production, Price_pkg, USD_kg, Beef_imports)%>%
   na.omit
 
 ###################  APP ######################
@@ -539,14 +572,14 @@ server <- function(input, output, session) {
   
   output$UK_Production_chart <- renderPlotly({
     
-    plot_ly(Combined_production, x = ~Year)%>%
+    plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
       add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
-      add_trace(y = ~USD_t, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
+      add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK Farmgate Price", yaxis = "y2",
                 line = list(color = "#F46A25", width = 2)) %>%
-      layout(title = "Total UK Beef Production by Year",
+      layout(title = "Quarterly UK Beef Production",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
-             yaxis2 = list(title = "Price (USD/t)",
+             yaxis2 = list(title = "Price (pound/kg)",
                overlaying = "y",
                side = "right"),
              barmode = "stack",
@@ -561,12 +594,12 @@ server <- function(input, output, session) {
     plot_ly(UK_Production_price, x = ~Year)%>%
       add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
       add_bars(y = ~Beef_imports, name = "UK Beef Imports",marker = list(color = "#28A197")) %>%
-      add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK farmgate price", yaxis = "y2",
+      add_trace(y = ~USD_kg, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
                 line = list(color = "#F46A25", width = 2)) %>%
       layout(title = "Domestic v Imported Beef",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
-             yaxis2 = list(title = "Price (GBP/kg)",
+             yaxis2 = list(title = "Price (USD/kg)",
                            overlaying = "y",
                            side = "right"),
              barmode = "stack",
