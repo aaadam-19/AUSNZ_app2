@@ -8,7 +8,6 @@ library(treemapify)
 library(rsconnect)
 library(sparklyr)
 library(pysparklyr)
-library(TradeDataTools)
 
 ###################  World Beef #################
 
