@@ -25,7 +25,7 @@ World_beef_exports <- read_excel("World beef.xlsx")%>%
   filter(!is.na(Exporters), Exporters != "World")%>%
   group_by(Year)%>%
   mutate(Percentage = 100 * Value_m / sum(Value_m, na.rm = TRUE))
-  
+
 
 World_beef_imports <- read_excel("World beef.xlsx", sheet = "Imports")%>%
   rename("2021" = "Imported value in 2021", 
@@ -56,11 +56,11 @@ Beef_df_CN8 <- read_excel("Beef_df_CN8.xlsx")
 
 ################### COMBINED BEEF DATA ###################
 eu_countries <- c( "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus",
-  "Czech Republic", "Denmark", "Estonia", "Finland", "France",
-  "Germany", "Greece", "Hungary", "Ireland", "Italy",
-  "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands",
-  "Poland", "Portugal", "Romania", "Slovakia", "Slovenia",
-  "Spain", "Sweden")
+                   "Czech Republic", "Denmark", "Estonia", "Finland", "France",
+                   "Germany", "Greece", "Hungary", "Ireland", "Italy",
+                   "Latvia", "Lithuania", "Luxembourg", "Malta", "Netherlands",
+                   "Poland", "Portugal", "Romania", "Slovakia", "Slovenia",
+                   "Spain", "Sweden")
 
 Beef_imports <- rbind(Beef_df_HS4, Beef_df_HS6, Beef_df_CN8)%>%
   mutate(EU_status = if_else(
@@ -89,7 +89,7 @@ UK_beef_production_q <- read_excel("UK_beef_production_20260910.xlsx", sheet = "
   filter(Year >= 2020, Year != 2026) %>%
   group_by(Year_Qs) %>%
   summarise(`UK Production` = sum(`UK Production`, na.rm = TRUE),
-    .groups = "drop") %>%
+            .groups = "drop") %>%
   rename(Domestic_production =`UK Production`)%>%
   filter(!grepl("^2026-", Year_Qs))
 
@@ -127,7 +127,7 @@ GB_beef_prices_q <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
   summarise(Price_pkg = mean(Price_pkg, na.rm = TRUE),
             .groups = "drop")%>%
   filter(!grepl("^2026-", Year_Qs))
-  
+
 UK_mass_imports <- read_excel("UK_mass_imports.xlsx")%>%
   rename(Year = year)
 
@@ -135,7 +135,7 @@ UK_mass_imports <- read_excel("UK_mass_imports.xlsx")%>%
 
 Combined_UK_production_q <- UK_beef_production_q %>%
   left_join(GB_beef_prices_q, by = "Year_Qs")
-  
+
 
 Combined_production <- UK_beef_production %>%
   left_join(Global_beef_prices, by = "Year")%>%
@@ -313,14 +313,14 @@ ui <- fluidPage(
                   ),
                   br(),
                   plotlyOutput("Beef_export_treemap", height = "500px")
-                  ),
+         ),
          tabPanel("Imports",
                   fluidRow(
                     column(6, uiOutput("UK_import_rank_box")),
                     column(6, uiOutput("UK_import_value_box"))
                   ),
                   br(),
-           plotlyOutput("Beef_import_treemap", height = "500px"))
+                  plotlyOutput("Beef_import_treemap", height = "500px"))
        )
        
   ),
@@ -328,7 +328,7 @@ ui <- fluidPage(
   div( ### Title and description ####
        class = "analysis-card",
        h2(class = "section-title",
-          "Beef Imports"),
+          "UK Beef Imports"),
        p(class = "section-description",
          "This section uses HMRC OTS pivot data. Here 'Beef' is defined as the following codes:
          0201, 0202, 021020, 160250, 02061095, 02062991, 02109951, 02109959, 16029061 and 16029069."),
@@ -345,16 +345,16 @@ ui <- fluidPage(
                                    min = 3, max = 15, value = 10)),
                 column(9,
                        plotlyOutput("Top_importers_treemap", height = "300px"))
-                ),
+       ),
        
        fluidRow(column(6,
                        selectInput("metric", "Measure",
-                                     choices = c( "Value (£m)" = "value",
-                                                  "Net Mass (kt)" = "net_mass")))),
+                                   choices = c( "Value (£m)" = "value",
+                                                "Net Mass (kt)" = "net_mass")))),
        fluidRow(
          column(12, plotlyOutput("Total_imports_chart", height = "350px"))
        )
-
+       
   ),
   
   ######################   INDEXED COMPARISON  ############################  
@@ -371,7 +371,7 @@ ui <- fluidPage(
        
        plotlyOutput("UK_Production_chart2", height = "350px")
        
-
+       
        #selectInput("CompareVars", "Choose variables to compare:",
        #            choices  = title_choices,
        #            multiple = TRUE),
@@ -494,7 +494,7 @@ server <- function(input, output, session) {
     custom_value_box("UK Import Value", if (nrow(row) == 0) "N/A" else paste0("£", scales::comma(row$Value_m, accuracy = 0.1), "m"))
   })
   
-#######################  HMRC Beef data   ##########################################
+  #######################  HMRC Beef data   ##########################################
   
   Top_importers_treemap <- reactive({
     Beef_imports %>%
@@ -529,7 +529,7 @@ server <- function(input, output, session) {
     Beef_imports %>%
       group_by(year) %>%
       summarise(total = sum(.data[[input$metric]], na.rm = TRUE), 
-               .groups = "drop")
+                .groups = "drop")
   })
   
   group_colors <- c(
@@ -580,8 +580,8 @@ server <- function(input, output, session) {
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
              yaxis2 = list(title = "Price (pound/kg)",
-               overlaying = "y",
-               side = "right"),
+                           overlaying = "y",
+                           side = "right"),
              barmode = "stack",
              legend = list(x = 1.05,
                            y = 1,
@@ -608,7 +608,7 @@ server <- function(input, output, session) {
                            title = list(text = "Legend")),
              margin = list(r=100))
   })
-
+  
 }
 
 shinyApp(ui = ui, server = server)
