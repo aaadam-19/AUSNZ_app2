@@ -54,6 +54,16 @@ Beef_df_HS4 <- read_excel("Beef_df_HS4.xlsx")
 Beef_df_HS6 <- read_excel("Beef_df_HS6.xlsx")
 Beef_df_CN8 <- read_excel("Beef_df_CN8.xlsx")
 
+AUSNZ_Beef_df_HS4 <- read_excel("AUSNZ_Beef_df_HS4.xlsx")
+AUSNZ_Beef_df_HS6 <- read_excel("AUSNZ_Beef_df_HS6.xlsx")
+AUSNZ_Beef_df_CN8 <- read_excel("AUSNZ_Beef_df_CN8.xlsx")
+
+AUSNZ_Beef_imports <- rbind(AUSNZ_Beef_df_HS4, AUSNZ_Beef_df_HS6, AUSNZ_Beef_df_CN8)%>%
+  group_by(country_name_dispatch, year, month)%>%
+  summarise(value = sum(value),
+            net_mass = sum(net_mass),
+            .groups = "drop")
+  
 ################### COMBINED BEEF DATA ###################
 eu_countries <- c( "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus",
                    "Czech Republic", "Denmark", "Estonia", "Finland", "France",
@@ -101,6 +111,28 @@ Global_beef_prices <- read_excel("Global_beef_prices.xlsx") %>%
             .groups = "drop")%>%
   filter(Year != 2026)
 
+Global_beef_prices_q <- read_excel("Global_beef_prices.xlsx") %>%
+  mutate(
+    Date = as.character(Date),
+    Date = as.Date(
+      paste0(substr(Date, 1, 4), "-",
+             substr(Date, 9, 10), "-",
+             substr(Date, 6, 7))
+    ))%>%
+  mutate(USD_kg = Value * 2.20462262/100)%>% #cent per pound in usd/kg
+  mutate(
+    Date = as.Date(Date),
+    Year = lubridate::year(Date),
+    Quarter = paste0("Q", lubridate::quarter(Date)),
+    Year_Qs = paste0(Year, "-", Quarter)
+  ) %>%
+  mutate(Year = year(Date)) %>%
+  group_by(Year_Qs) %>%
+  summarise(USD_kg = mean(USD_kg, na.rm = TRUE),
+            .groups = "drop")%>%
+  filter(Year_Qs >= "2020-Q1")%>%
+  filter(Year_Qs < "2026-Q1")
+
 GB_beef_prices <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
   slice(-(1:2))%>%
   rename(Year = Month,
@@ -128,14 +160,16 @@ GB_beef_prices_q <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
             .groups = "drop")%>%
   filter(!grepl("^2026-", Year_Qs))
 
-UK_mass_imports <- read_excel("UK_mass_imports.xlsx")%>%
-  rename(Year = year)
+UK_mass_imports <- read_excel("UK_mass_imports.xlsx")
+UK_mass_imports_q <- read_excel("UK_mass_imports_q.xlsx")
 
 #################### Combinations ##################
 
 Combined_UK_production_q <- UK_beef_production_q %>%
-  left_join(GB_beef_prices_q, by = "Year_Qs")
-
+  left_join(GB_beef_prices_q, by = "Year_Qs")%>%
+  left_join(UK_mass_imports_q, by = "Year_Qs")%>%
+  left_join(Global_beef_prices_q, by = "Year_Qs")%>%
+  rename(Beef_imports = net_mass)
 
 Combined_production <- UK_beef_production %>%
   left_join(Global_beef_prices, by = "Year")%>%
@@ -349,10 +383,21 @@ ui <- fluidPage(
        
        fluidRow(column(6,
                        selectInput("metric", "Measure",
-                                   choices = c( "Value (£m)" = "value",
-                                                "Net Mass (kt)" = "net_mass")))),
+                                   choices = c("Net Mass (kt)" = "net_mass",
+                                               "Value (£m)" = "value")))),
        fluidRow(
          column(12, plotlyOutput("Total_imports_chart", height = "350px"))
+       ),
+       
+       ####### AUS/NZ ######
+       
+       fluidRow(column(6,
+                       selectInput("metric_2", "Measure",
+                                   choices = c("Net Mass (kt)" = "net_mass",
+                                               "Value (£m)" = "value")))),
+       
+       fluidRow(
+         column(12, plotlyOutput("AUSNZ_imports_chart", height = "350px"))
        )
        
   ),
@@ -568,6 +613,23 @@ server <- function(input, output, session) {
              legend = list(title = list(text = "Source")))
   })
   
+  # Aus/NZ monthly UK imports
+#  AUSNZ_imports_chart <- reactive({
+ #   AUSNZ_Beef_imports
+ # })
+  
+  output$AUSNZ_imports_chart <- renderPlotly({
+    df <- AUSNZ_Beef_imports()
+    
+    plot_ly(df, x = ~Date, y = ~.data[[input$metric_2]], color = ~country_name_dispatch,
+            colors = group_colors, type = "bar") %>%
+      layout(title = "Monthly UK Beef Imports from Australia and New Zealand",
+             xaxis = list(title = "Year", type = "category"),
+             yaxis = list(title = metric_label()),
+             barmode = "group",
+             legend = list(title = list(text = "Source")))
+  })
+  
   #############  UK Production   ##############
   
   output$UK_Production_chart <- renderPlotly({
@@ -591,7 +653,7 @@ server <- function(input, output, session) {
   
   output$UK_Production_chart2 <- renderPlotly({
     
-    plot_ly(UK_Production_price, x = ~Year)%>%
+    plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
       add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
       add_bars(y = ~Beef_imports, name = "UK Beef Imports",marker = list(color = "#28A197")) %>%
       add_trace(y = ~USD_kg, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
