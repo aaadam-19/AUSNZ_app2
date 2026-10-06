@@ -62,9 +62,11 @@ AUSNZ_Beef_imports <- rbind(AUSNZ_Beef_df_HS4, AUSNZ_Beef_df_HS6, AUSNZ_Beef_df_
   group_by(country_name_dispatch, year, month)%>%
   summarise(value = sum(value),
             net_mass = sum(net_mass),
-            .groups = "drop")
+            .groups = "drop")%>%
+  mutate(Date = as.Date(paste(year, month, "01", sep = "-")))
   
 ################### COMBINED BEEF DATA ###################
+
 eu_countries <- c( "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus",
                    "Czech Republic", "Denmark", "Estonia", "Finland", "France",
                    "Germany", "Greece", "Hungary", "Ireland", "Italy",
@@ -162,6 +164,14 @@ GB_beef_prices_q <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
 
 UK_mass_imports <- read_excel("UK_mass_imports.xlsx")
 UK_mass_imports_q <- read_excel("UK_mass_imports_q.xlsx")
+
+################## Retail Prices #########################
+
+retail_beef_prices <- read_excel("Beef_retail_prices.xlsx")%>%
+  rename("Date" = "Week ending")%>%
+  mutate(`Beef braising steak` = as.numeric(`Beef braising steak`))%>%
+  mutate(across(where(is.numeric), ~ . / 100))%>%
+  mutate(all_beef = rowMeans(select(., where(is.numeric)),na.rm = TRUE))
 
 #################### Combinations ##################
 
@@ -610,24 +620,56 @@ server <- function(input, output, session) {
              xaxis = list(title = "Year", type = "category"),
              yaxis = list(title = metric_label()),
              barmode = "stack",
-             legend = list(title = list(text = "Source")))
+             legend = list(title = list(text = "Key")))
   })
   
-  # Aus/NZ monthly UK imports
-#  AUSNZ_imports_chart <- reactive({
- #   AUSNZ_Beef_imports
- # })
+
+  AUSNZ_imports_chart <- reactive({
+    AUSNZ_Beef_imports
+  })
+  
+  metric_label2 <- reactive({
+    if (input$metric_2 == "value") "Value (£m)" else "Net Mass (kt)"
+  })
   
   output$AUSNZ_imports_chart <- renderPlotly({
-    df <- AUSNZ_Beef_imports()
+    df <- AUSNZ_Beef_imports
     
     plot_ly(df, x = ~Date, y = ~.data[[input$metric_2]], color = ~country_name_dispatch,
             colors = group_colors, type = "bar") %>%
       layout(title = "Monthly UK Beef Imports from Australia and New Zealand",
-             xaxis = list(title = "Year", type = "category"),
-             yaxis = list(title = metric_label()),
-             barmode = "group",
-             legend = list(title = list(text = "Source")))
+             xaxis = list(title = "Date", type = "category"),
+             yaxis = list(title = metric_label2()),
+             barmode = "stack",
+             legend = list(title = list(text = "Key")),
+             
+             shapes = list(
+               list(
+                 type = "line",
+                 x0 = as.Date("2023-05-31"),
+                 x1 = as.Date("2023-05-31"),
+                 y0 = 0,
+                 y1 = 1,
+                 yref = "paper",
+                 line = list(
+                   color = "black",
+                   width = 2,
+                   dash = "dash"
+                 )
+               )
+             ),
+             annotations = list(
+               list(
+                 x = as.Date("2023-05-31"),
+                 y = 0.85,
+                 yref = "paper",
+                 text = "EIF",
+                 showarrow = FALSE,
+                 xanchor = "left",
+                 yanchor = "bottom"
+               )
+             ))
+
   })
   
   #############  UK Production   ##############
