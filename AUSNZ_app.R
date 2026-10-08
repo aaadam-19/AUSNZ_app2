@@ -168,10 +168,13 @@ UK_mass_imports_q <- read_excel("UK_mass_imports_q.xlsx")
 ################## Retail Prices #########################
 
 retail_beef_prices <- read_excel("Beef_retail_prices.xlsx")%>%
-  rename("Date" = "Week ending")%>%
+  rename("Date" = "Week ending",
+         "Beef diced" = "Beef\r\ndiced")%>%
   mutate(`Beef braising steak` = as.numeric(`Beef braising steak`))%>%
   mutate(across(where(is.numeric), ~ . / 100))%>%
-  mutate(all_beef = rowMeans(select(., where(is.numeric)),na.rm = TRUE))
+  mutate(all_beef = rowMeans(select(., where(is.numeric)),na.rm = TRUE))%>%
+  mutate(Steak = rowMeans(select(.,`Beef sirloin steak`, `Beef rump steak`, `Beef fillet steak`, `Beef braising steak`), na.rm = TRUE ),
+         Minced = rowMeans(select(.,`Beef lean mince`, `Beef standard mince`, `Beef diced`), na.rm = TRUE ))
 
 #################### Combinations ##################
 
@@ -425,14 +428,7 @@ ui <- fluidPage(
        br(),
        
        plotlyOutput("UK_Production_chart2", height = "350px")
-       
-       
-       #selectInput("CompareVars", "Choose variables to compare:",
-       #            choices  = title_choices,
-       #            multiple = TRUE),
-       #numericInput("BaseYear", "Index base year:",
-       #             value = 2000, min = 1970, max = 2023, step = 1),
-       #plotlyOutput("chart_comparison", width = "100%", height = "600px")
+
        
   ), # close div
   
@@ -441,13 +437,15 @@ ui <- fluidPage(
     class = "analysis-card",
     h2(
       class = "section-title",
-      "Relationship Analysis"
+      "Retail Prices"
     ),
     p(
       class = "section-description",
       "Investigate the relationship between two variables using a
     dynamic scatter plot and correlation statistics."
     ),
+    
+    plotlyOutput("UK_Retail_chart", height = "350px"),
     
     p(style = "font-size: 18px;",
       "Compare two variables directly against each other over time."),
@@ -638,7 +636,7 @@ server <- function(input, output, session) {
     plot_ly(df, x = ~Date, y = ~.data[[input$metric_2]], color = ~country_name_dispatch,
             colors = group_colors, type = "bar") %>%
       layout(title = "Monthly UK Beef Imports from Australia and New Zealand",
-             xaxis = list(title = "Date", type = "category"),
+             xaxis = list(title = "Date", type = "category",tickangle = 45),
              yaxis = list(title = metric_label2()),
              barmode = "stack",
              legend = list(title = list(text = "Key")),
@@ -707,6 +705,33 @@ server <- function(input, output, session) {
                            overlaying = "y",
                            side = "right"),
              barmode = "stack",
+             legend = list(x = 1.05,
+                           y = 1,
+                           title = list(text = "Legend")),
+             margin = list(r=100))
+  })
+  
+  #############  UK Retail Beef Prices   ##############
+  
+  group_colors <- c(
+    "EU"                        = "#12436D",
+    "Brazil"                    = "#28A197",
+    "Australia"                 = "#801650",
+    "New Zealand"               = "#F46A25",
+    "Uruguay"                   = "#3D3D3D",
+    "Other"                     = "#A285D1"
+  )
+  
+  output$UK_Retail_chart <- renderPlotly({
+    
+    plot_ly(retail_beef_prices, x = ~Date)%>%
+      add_lines(y = ~all_beef, name = "Average Beef Price", line = list(color = "#F46A25")) %>%
+      add_lines(y = ~`Beef roasting joint`, name = "Beef roasting joint", line = list(color = "#12436D"))%>%
+      add_lines(y = ~Steak, name = "Beef steak", line = list(color = "#801650")) %>%
+      add_lines(y = ~Minced, name = "Beef minced", line = list(color = "#3D3D3D")) %>%
+      layout(title = "Beef Retail Price",
+             xaxis = list(title = "Year"),
+             yaxis = list(title = "Price (pound/kg)"),
              legend = list(x = 1.05,
                            y = 1,
                            title = list(text = "Legend")),
