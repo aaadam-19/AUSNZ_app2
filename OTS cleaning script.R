@@ -161,3 +161,27 @@ UK_mass_imports_q <- UK_mass_imports_q%>%
   filter(Year_Qs < "2026-Q1")
 
 writexl::write_xlsx(UK_mass_imports_q,"UK_mass_imports_q.xlsx")
+
+############  Export weight #################
+
+exports_monthly_hs6_country_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestricted`.`exports_monthly_hs6_country`")
+
+UK_mass_exports_q <- exports_monthly_hs6_country_tbl %>%
+  filter(hs6_code %in% c(Boneless_list, Bone_in_list))%>%
+  collect()%>%
+  mutate(Quarter = paste0("Q", ((month - 1) %/% 3) + 1),
+         Year_Qs = paste0(year, "-", Quarter))%>%
+  group_by(hs6_code, Year_Qs)%>%
+  summarise(net_mass  = sum(net_mass) / 1e6,
+            .groups = "drop")%>%
+  mutate(net_mass = if_else(hs6_code %in% Boneless_list,
+                            net_mass *1.4,
+                            net_mass))
+
+UK_mass_exports_q <- UK_mass_exports_q%>%
+  group_by(Year_Qs)%>%
+  summarise(net_mass = sum(net_mass))%>%
+  filter(Year_Qs >= "2020-Q1")%>%
+  filter(Year_Qs < "2026-Q1")
+
+writexl::write_xlsx(UK_mass_exports_q,"UK_mass_exports_q.xlsx")

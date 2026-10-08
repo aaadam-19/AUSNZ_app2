@@ -164,6 +164,7 @@ GB_beef_prices_q <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
 
 UK_mass_imports <- read_excel("UK_mass_imports.xlsx")
 UK_mass_imports_q <- read_excel("UK_mass_imports_q.xlsx")
+UK_mass_exports_q <- read_excel("UK_mass_exports_q.xlsx")
 
 ################## Retail Prices #########################
 
