@@ -182,8 +182,12 @@ retail_beef_prices <- read_excel("Beef_retail_prices.xlsx")%>%
 Combined_UK_production_q <- UK_beef_production_q %>%
   left_join(GB_beef_prices_q, by = "Year_Qs")%>%
   left_join(UK_mass_imports_q, by = "Year_Qs")%>%
+  rename(Beef_imports = net_mass)%>%
+  left_join(UK_mass_exports_q, by = "Year_Qs")%>%
+  rename(Beef_exports = net_mass)%>%
   left_join(Global_beef_prices_q, by = "Year_Qs")%>%
-  rename(Beef_imports = net_mass)
+  mutate(Domestic_supply = Domestic_production - Beef_exports,
+         Ratio = Beef_imports/(Domestic_supply + Beef_imports) * 100)
 
 Combined_production <- UK_beef_production %>%
   left_join(Global_beef_prices, by = "Year")%>%
@@ -427,10 +431,20 @@ ui <- fluidPage(
        
        plotlyOutput("UK_Production_chart", height = "350px"),
        br(),
-       
-       plotlyOutput("UK_Production_chart2", height = "350px")
+      
+       tabsetPanel(
+         tabPanel(
+           "UK Beef Supply",
+           br(),
+           plotlyOutput("UK_Production_chart2", height = "350px")
+         ),
+         tabPanel(
+           "Import Ratio",
+           br(),
+           plotlyOutput("UK_Ratio_chart", height = "350px")
+         )
+       )
 
-       
   ), # close div
   
   ######################   CORRELATION COMPARISON  ############################   
@@ -641,7 +655,6 @@ server <- function(input, output, session) {
              yaxis = list(title = metric_label2()),
              barmode = "stack",
              legend = list(title = list(text = "Key")),
-             
              shapes = list(
                list(
                  type = "line",
@@ -695,11 +708,11 @@ server <- function(input, output, session) {
   output$UK_Production_chart2 <- renderPlotly({
     
     plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
-      add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
+      add_bars(y = ~Domestic_supply, type = "bar", name = "UK Domestic Supply", marker = list(color = "#12436D"))%>%
       add_bars(y = ~Beef_imports, name = "UK Beef Imports",marker = list(color = "#28A197")) %>%
       add_trace(y = ~USD_kg, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
                 line = list(color = "#F46A25", width = 2)) %>%
-      layout(title = "Domestic v Imported Beef",
+      layout(title = "Domestic Supply v Imported Beef",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
              yaxis2 = list(title = "Price (USD/kg)",
@@ -710,6 +723,46 @@ server <- function(input, output, session) {
                            y = 1,
                            title = list(text = "Legend")),
              margin = list(r=100))
+  })
+  
+  output$UK_Ratio_chart <- renderPlotly({
+    
+    plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
+      add_trace(y = ~Ratio, type = "scatter", mode = "lines", name = "Import percentage of UK Beef Supply",
+                line = list(color = "#F46A25", width = 2)) %>%
+      layout(title = "Import percentage of UK Beef Supply",
+             xaxis = list(title = "Year"),
+             yaxis = list(title = "Percentage"),
+             legend = list(x = 1.05,
+                           y = 1,
+                           title = list(text = "Legend")),
+             margin = list(r=100),
+             shapes = list(
+               list(
+                 type = "line",
+                 x0 = "2021-Q1",
+                 x1 = "2021-Q1",
+                 y0 = 0,
+                 y1 = 1,
+                 yref = "paper",
+                 line = list(
+                   color = "black",
+                   width = 2,
+                   dash = "dash"
+                 )
+               )
+             ),
+             annotations = list(
+               list(
+                 x = "2021-Q1",
+                 y = 0.85,
+                 yref = "paper",
+                 text = "TCA",
+                 showarrow = FALSE,
+                 xanchor = "left",
+                 yanchor = "bottom"
+               )
+             ))
   })
   
   #############  UK Retail Beef Prices   ##############
