@@ -5,8 +5,8 @@ account: Aadam.Akbar@defra.gov.uk
 server: dash-connect-prd.azure.defra.cloud
 hostUrl: https://dash-connect-prd.azure.defra.cloud/__api__
 appId: 2244
-bundleId: 8434
-url: https://dash-connect-prd.azure.defra.cloud/content/76a62092-df51-4549-b563-3644bc3ff2f7/
+bundleId: 8683
+url: https://dash-connect-prd.azure.defra.cloud/AUS/NZ/
 version: 1
 asMultiple: FALSE
 asStatic: FALSE

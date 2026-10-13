@@ -171,10 +171,10 @@ UK_mass_exports_q <- read_excel("UK_mass_exports_q.xlsx")
 retail_beef_prices <- read_excel("Beef_retail_prices.xlsx")%>%
   rename("Date" = "Week ending",
          "Beef diced" = "Beef\r\ndiced")%>%
-  mutate(`Beef braising steak` = as.numeric(`Beef braising steak`))%>%
+  select(-`Beef braising steak`)%>%
   mutate(across(where(is.numeric), ~ . / 100))%>%
   mutate(all_beef = rowMeans(select(., where(is.numeric)),na.rm = TRUE))%>%
-  mutate(Steak = rowMeans(select(.,`Beef sirloin steak`, `Beef rump steak`, `Beef fillet steak`, `Beef braising steak`), na.rm = TRUE ),
+  mutate(Steak = rowMeans(select(.,`Beef sirloin steak`, `Beef rump steak`, `Beef fillet steak`, `Beef roasting joint`), na.rm = TRUE ),
          Minced = rowMeans(select(.,`Beef lean mince`, `Beef standard mince`, `Beef diced`), na.rm = TRUE ))
 
 #################### Combinations ##################
@@ -780,9 +780,8 @@ server <- function(input, output, session) {
     
     plot_ly(retail_beef_prices, x = ~Date)%>%
       add_lines(y = ~all_beef, name = "Average Beef Price", line = list(color = "#F46A25")) %>%
-      add_lines(y = ~`Beef roasting joint`, name = "Beef roasting joint", line = list(color = "#12436D"))%>%
-      add_lines(y = ~Steak, name = "Beef steak", line = list(color = "#801650")) %>%
-      add_lines(y = ~Minced, name = "Beef minced", line = list(color = "#3D3D3D")) %>%
+      add_lines(y = ~Steak, name = "Beef steak/joints", line = list(color = "#801650")) %>%
+      add_lines(y = ~Minced, name = "Beef minced/diced", line = list(color = "#12436D")) %>%
       layout(title = "Beef Retail Price",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)"),
