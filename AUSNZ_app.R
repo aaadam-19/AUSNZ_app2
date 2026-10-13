@@ -403,6 +403,11 @@ ui <- fluidPage(
                        selectInput("metric", "Measure",
                                    choices = c("Net Mass (kt)" = "net_mass",
                                                "Value (£m)" = "value")))),
+       p(style = "font-size: 14px;",
+         "Net mass is a more accurate measure of how beef imports have changed overtime. Value is skewed due by inflationary effects.
+         Since 2023 there has been a steady increase in imports from Australia and New Zealand. However, net mass has remained stable, indicating that these imports have replaced declining EU imports."),
+       br(),
+       
        fluidRow(
          column(12, plotlyOutput("Total_imports_chart", height = "350px"))
        ),
@@ -413,6 +418,9 @@ ui <- fluidPage(
                        selectInput("metric_2", "Measure",
                                    choices = c("Net Mass (kt)" = "net_mass",
                                                "Value (£m)" = "value")))),
+       p(style = "font-size: 14px;",
+         "Imports from Australia and New Zealand have rapidly increased since the entry into force of the FTAs."),
+       br(),
        
        fluidRow(
          column(12, plotlyOutput("AUSNZ_imports_chart", height = "350px"))
@@ -427,7 +435,7 @@ ui <- fluidPage(
        h2(class = "section-title",
           "UK domestic beef production"),
        p(class = "section-description",
-         "This section uses UK domestic production of beef and veal (0201 and 0202) to produce a picture of UK beef consumption."),
+         "This section uses UK domestic production of beef and veal, defined has HS4 codes 0201 and 0202. UK production data is from the Agriculture and Horticulture Development Board (AHDB)."),
        
        plotlyOutput("UK_Production_chart", height = "350px"),
        br(),
@@ -436,10 +444,16 @@ ui <- fluidPage(
          tabPanel(
            "UK Beef Supply",
            br(),
+           p(style = "font-size: 14px;",
+             "Domestic Supply is defined as: total domestic production minus UK exports."),
+           br(),
            plotlyOutput("UK_Production_chart2", height = "350px")
          ),
          tabPanel(
            "Import Ratio",
+           br(),
+           p(style = "font-size: 14px;",
+             "The ratio of imported beef to domestically produced beef increased rapidly after the TCA came into force."),
            br(),
            plotlyOutput("UK_Ratio_chart", height = "350px")
          )
@@ -472,8 +486,8 @@ ui <- fluidPage(
   div(class = "footer-section",
       h4("Data sources & caveats", class = "footer-heading"),
       div(class = "footer-content",
-          p(strong("Data sources:"), "All the data presented is taken from the Bank of England, ONS and Institue for fiscal studies"),
-          p(strong("Caveats:"), "Think of something"),
+          p(strong("Data sources:"), "All the data presented is from HMRC OTS, Trademap and The Agriculture and Horticulture Development Board (AHDB)"),
+          p(strong("Caveats:"), "-"),
           p(em("Created by Aadam Akbar 25/08/2026 | For any further questions please get in contact."))
       )
   )
