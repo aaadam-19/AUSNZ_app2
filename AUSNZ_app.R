@@ -166,7 +166,7 @@ UK_mass_imports <- read_excel("UK_mass_imports.xlsx")
 UK_mass_imports_q <- read_excel("UK_mass_imports_q.xlsx")
 UK_mass_exports_q <- read_excel("UK_mass_exports_q.xlsx")
 
-################## Retail Prices #########################
+################## Prices #########################
 
 retail_beef_prices <- read_excel("Beef_retail_prices.xlsx")%>%
   rename("Date" = "Week ending",
@@ -176,6 +176,34 @@ retail_beef_prices <- read_excel("Beef_retail_prices.xlsx")%>%
   mutate(all_beef = rowMeans(select(., where(is.numeric)),na.rm = TRUE))%>%
   mutate(Steak = rowMeans(select(.,`Beef sirloin steak`, `Beef rump steak`, `Beef fillet steak`, `Beef roasting joint`), na.rm = TRUE ),
          Minced = rowMeans(select(.,`Beef lean mince`, `Beef standard mince`, `Beef diced`), na.rm = TRUE ))
+
+NZ_farmprices <- read_excel("AUSNZ_farmgate.xlsx", sheet = "NZ")%>%
+  mutate(Price_NZDkg = Price / 100)%>%
+  select(-Price)
+
+AUS_farmprices <- read_excel("AUSNZ_farmgate.xlsx", sheet = "Aus_2")%>%
+  mutate(Date = as.Date(Date),
+         Year_Qs = paste0(year(Date), "-Q", quarter(Date))) %>%
+  group_by(Year_Qs)%>%
+  summarise(Price = mean(Price, na.rm = TRUE),.groups = "drop")%>%
+  mutate(Price_AUDkg = Price / 100)%>%
+  select(-Price)
+
+AUS_farmprices_EYC <- read_excel("AUSNZ_farmgate.xlsx", sheet = "Aus_3")%>%
+  mutate(Date = as.Date(Date),
+         Year_Qs = paste0(year(Date), "-Q", quarter(Date))) %>%
+  group_by(Year_Qs)%>%
+  mutate(Price = as.numeric(Price))%>%
+  summarise(Price = mean(Price, na.rm = TRUE),.groups = "drop")%>%
+  mutate(Price_AUDkg = Price / 100)%>%
+  select(-Price)
+
+AUS_farmprices <- bind_rows(AUS_farmprices,AUS_farmprices_EYC)
+
+Farmgate_comb <- GB_beef_prices_q%>%
+  left_join(NZ_farmprices, by = "Year_Qs")%>%
+  left_join(AUS_farmprices, by = "Year_Qs")%>%
+  filter(Year_Qs >= "2021-Q1")
 
 #################### Combinations ##################
 
@@ -435,8 +463,7 @@ ui <- fluidPage(
        h2(class = "section-title",
           "UK domestic beef production"),
        p(class = "section-description",
-         "This section uses UK domestic production of beef and veal, defined has HS4 codes 0201 and 0202. UK production data is from the Agriculture and Horticulture Development Board (AHDB)."),
-       
+         "This section uses UK domestic production of beef and veal, defined has HS4 codes 0201 and 0202. UK production data and UK farmgate prices are from the Agriculture and Horticulture Development Board (AHDB)."),
        plotlyOutput("UK_Production_chart", height = "350px"),
        br(),
       
@@ -445,7 +472,7 @@ ui <- fluidPage(
            "UK Beef Supply",
            br(),
            p(style = "font-size: 14px;",
-             "Domestic Supply is defined as: total domestic production minus UK exports."),
+             "Domestic Supply is defined as: total domestic production minus UK exports. Prices are not adjusted for inflation."),
            br(),
            plotlyOutput("UK_Production_chart2", height = "350px")
          ),
@@ -475,12 +502,9 @@ ui <- fluidPage(
     ),
     
     plotlyOutput("UK_Retail_chart", height = "350px"),
+    br(),
     
-    p(style = "font-size: 18px;",
-      "Compare two variables directly against each other over time."),
-    helpText(
-      "Each point is one year. The line connecting points follows chronological order, so you can see the path the relationship has taken over time rather than just a static scatter. The grey trend line is a simple linear fit (OLS) and the correlation coefficient below the chart summarises how closely the two variables move together on a scale from -1 (perfectly opposite) to +1 (perfectly aligned)."
-    )
+    plotlyOutput("Farmgate_chart", height = "350px")
   ), # close div
   
   div(class = "footer-section",
@@ -776,6 +800,32 @@ server <- function(input, output, session) {
                  xanchor = "left",
                  yanchor = "bottom"
                )
+             ),
+             shapes = list(
+               list(
+                 type = "line",
+                 x0 = "2023-Q3",
+                 x1 = "2023-Q3",
+                 y0 = 0,
+                 y1 = 1,
+                 yref = "paper",
+                 line = list(
+                   color = "black",
+                   width = 2,
+                   dash = "dash"
+                 )
+               )
+             ),
+             annotations = list(
+               list(
+                 x = "2023-Q3",
+                 y = 0.85,
+                 yref = "paper",
+                 text = "AUS/NZ EIF",
+                 showarrow = FALSE,
+                 xanchor = "left",
+                 yanchor = "bottom"
+               )
              ))
   })
   
@@ -805,6 +855,28 @@ server <- function(input, output, session) {
              margin = list(r=100))
   })
   
+#############  Farmgate  ############  
+  
+  group_colors <- c(
+    "GB"                        = "#12436D",
+    "Australia"                 = "#801650",
+    "New Zealand"               = "#F46A25"
+  )
+  
+  output$Farmgate_chart <- renderPlotly({
+    
+    plot_ly(Farmgate_comb, x = ~Year_Qs)%>%
+      add_lines(y = ~Price_NZDkg, name = "New Zealand", line = list(color = "#F46A25")) %>%
+      add_lines(y = ~Price_AUDkg, name = "Australia", line = list(color = "#801650")) %>%
+      add_lines(y = ~Price_pkg, name = "Great Britain", line = list(color = "#12436D")) %>%
+      layout(title = "Farmgate price",
+             xaxis = list(title = "Year"),
+             yaxis = list(title = "Price (pound/kg)"),
+             legend = list(x = 1.05,
+                           y = 1,
+                           title = list(text = "Legend")),
+             margin = list(r=100))
+  })
 }
 
 shinyApp(ui = ui, server = server)
