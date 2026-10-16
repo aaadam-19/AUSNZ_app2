@@ -64,7 +64,7 @@ AUSNZ_Beef_imports <- rbind(AUSNZ_Beef_df_HS4, AUSNZ_Beef_df_HS6, AUSNZ_Beef_df_
             net_mass = sum(net_mass),
             .groups = "drop")%>%
   mutate(Date = as.Date(paste(year, month, "01", sep = "-")))
-  
+
 ################### COMBINED BEEF DATA ###################
 
 eu_countries <- c( "Austria", "Belgium", "Bulgaria", "Croatia", "Cyprus",
@@ -466,7 +466,7 @@ ui <- fluidPage(
          "This section uses UK domestic production of beef and veal, defined has HS4 codes 0201 and 0202. UK production data and UK farmgate prices are from the Agriculture and Horticulture Development Board (AHDB)."),
        plotlyOutput("UK_Production_chart", height = "350px"),
        br(),
-      
+       
        tabsetPanel(
          tabPanel(
            "UK Beef Supply",
@@ -485,7 +485,7 @@ ui <- fluidPage(
            plotlyOutput("UK_Ratio_chart", height = "350px")
          )
        )
-
+       
   ), # close div
   
   ######################   CORRELATION COMPARISON  ############################   
@@ -674,7 +674,7 @@ server <- function(input, output, session) {
              legend = list(title = list(text = "Key")))
   })
   
-
+  
   AUSNZ_imports_chart <- reactive({
     AUSNZ_Beef_imports
   })
@@ -719,7 +719,7 @@ server <- function(input, output, session) {
                  yanchor = "bottom"
                )
              ))
-
+    
   })
   
   #############  UK Production   ##############
@@ -855,13 +855,7 @@ server <- function(input, output, session) {
              margin = list(r=100))
   })
   
-#############  Farmgate  ############  
-  
-  group_colors <- c(
-    "GB"                        = "#12436D",
-    "Australia"                 = "#801650",
-    "New Zealand"               = "#F46A25"
-  )
+  #############  Farmgate  ############  
   
   output$Farmgate_chart <- renderPlotly({
     
