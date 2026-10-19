@@ -132,8 +132,8 @@ Global_beef_prices_q <- read_excel("Global_beef_prices.xlsx") %>%
   group_by(Year_Qs) %>%
   summarise(USD_kg = mean(USD_kg, na.rm = TRUE),
             .groups = "drop")%>%
-  filter(Year_Qs >= "2020-Q1")%>%
-  filter(Year_Qs < "2026-Q1")
+  filter(Year_Qs >= "2020-Q1")
+  #filter(Year_Qs < "2026-Q1")
 
 GB_beef_prices <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
   slice(-(1:2))%>%
@@ -159,14 +159,14 @@ GB_beef_prices_q <- read_excel("Monthly deadweight cattle prices.xlsx")%>%
   ) %>%
   group_by(Year_Qs) %>%
   summarise(Price_pkg = mean(Price_pkg, na.rm = TRUE),
-            .groups = "drop")%>%
-  filter(!grepl("^2026-", Year_Qs))
+            .groups = "drop")
+  #filter(!grepl("^2026-", Year_Qs))
 
 UK_mass_imports <- read_excel("UK_mass_imports.xlsx")
 UK_mass_imports_q <- read_excel("UK_mass_imports_q.xlsx")
 UK_mass_exports_q <- read_excel("UK_mass_exports_q.xlsx")
 
-################## Prices #########################
+##################### Prices #########################
 
 retail_beef_prices <- read_excel("Beef_retail_prices.xlsx")%>%
   rename("Date" = "Week ending",
@@ -196,14 +196,26 @@ AUS_farmprices_EYC <- read_excel("AUSNZ_farmgate.xlsx", sheet = "Aus_3")%>%
   mutate(Price = as.numeric(Price))%>%
   summarise(Price = mean(Price, na.rm = TRUE),.groups = "drop")%>%
   mutate(Price_AUDkg = Price / 100)%>%
-  select(-Price)
-
-AUS_farmprices <- bind_rows(AUS_farmprices,AUS_farmprices_EYC)
+  select(-Price)%>%
+  filter(Year_Qs < "2026-Q4")
 
 Farmgate_comb <- GB_beef_prices_q%>%
   left_join(NZ_farmprices, by = "Year_Qs")%>%
   left_join(AUS_farmprices, by = "Year_Qs")%>%
+  left_join(Global_beef_prices_q, by = "Year_Qs")%>%
   filter(Year_Qs >= "2021-Q1")
+
+Farmgate_comb <- bind_rows(Farmgate_comb,AUS_farmprices_EYC)
+
+##### Rates #####
+AUD_5year <-c(1.896)
+NZD_5year <-c(1.918)
+USD_5year <-c(1.297)
+
+Farmgate_comb <- Farmgate_comb  %>%
+  mutate(Price_AUDkg = Price_AUDkg / AUD_5year,
+         Price_NZDkg = Price_NZDkg / NZD_5year,
+         USD_kg = USD_kg /USD_5year)
 
 #################### Combinations ##################
 
@@ -863,6 +875,7 @@ server <- function(input, output, session) {
       add_lines(y = ~Price_NZDkg, name = "New Zealand", line = list(color = "#F46A25")) %>%
       add_lines(y = ~Price_AUDkg, name = "Australia", line = list(color = "#801650")) %>%
       add_lines(y = ~Price_pkg, name = "Great Britain", line = list(color = "#12436D")) %>%
+      add_lines(y = ~USD_kg, name = "Global Beef Price", line = list(color = "#28A197")) %>%
       layout(title = "Farmgate price",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)"),
