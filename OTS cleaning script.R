@@ -157,8 +157,7 @@ UK_mass_imports_q <- imports_monthly_hs6_country_dispatch_tbl %>%
 UK_mass_imports_q <- UK_mass_imports_q%>%
   group_by(Year_Qs)%>%
   summarise(net_mass = sum(net_mass))%>%
-  filter(Year_Qs >= "2020-Q1")%>%
-  filter(Year_Qs < "2026-Q1")
+  filter(Year_Qs >= "2020-Q1")
 
 writexl::write_xlsx(UK_mass_imports_q,"UK_mass_imports_q.xlsx")
 
@@ -181,7 +180,6 @@ UK_mass_exports_q <- exports_monthly_hs6_country_tbl %>%
 UK_mass_exports_q <- UK_mass_exports_q%>%
   group_by(Year_Qs)%>%
   summarise(net_mass = sum(net_mass))%>%
-  filter(Year_Qs >= "2020-Q1")%>%
-  filter(Year_Qs < "2026-Q1")
+  filter(Year_Qs >= "2020-Q1")
 
 writexl::write_xlsx(UK_mass_exports_q,"UK_mass_exports_q.xlsx")

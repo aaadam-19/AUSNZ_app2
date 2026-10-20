@@ -740,14 +740,14 @@ server <- function(input, output, session) {
     
     plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
       add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
-      add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK Farmgate Price", yaxis = "y2",
-                line = list(color = "#F46A25", width = 2)) %>%
-      layout(title = "Quarterly UK Beef Production",
+      #add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK Farmgate Price", yaxis = "y2",
+                #line = list(color = "#F46A25", width = 2)) %>%
+      layout(title = "UK Domestic Beef Production has remained broadly constant.",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
-             yaxis2 = list(title = "Price (pound/kg)",
-                           overlaying = "y",
-                           side = "right"),
+             #yaxis2 = list(title = "Price (pound/kg)",
+                           #overlaying = "y",
+                           #side = "right"),
              barmode = "stack",
              legend = list(x = 1.05,
                            y = 1,
@@ -782,7 +782,8 @@ server <- function(input, output, session) {
                 line = list(color = "#F46A25", width = 2)) %>%
       layout(title = "Import percentage of UK Beef Supply",
              xaxis = list(title = "Year"),
-             yaxis = list(title = "Percentage"),
+             yaxis = list(title = "Percentage",
+                          rangemode = "tozero"),
              legend = list(x = 1.05,
                            y = 1,
                            title = list(text = "Legend")),
@@ -860,7 +861,8 @@ server <- function(input, output, session) {
       add_lines(y = ~Minced, name = "Beef minced/diced", line = list(color = "#12436D")) %>%
       layout(title = "Beef Retail Price",
              xaxis = list(title = "Year"),
-             yaxis = list(title = "Price (pound/kg)"),
+             yaxis = list(title = "Price (pound/kg)",
+                          rangemode = "tozero"),
              legend = list(x = 1.05,
                            y = 1,
                            title = list(text = "Legend")),
@@ -878,7 +880,8 @@ server <- function(input, output, session) {
       add_lines(y = ~USD_kg, name = "Global Beef Price", line = list(color = "#28A197")) %>%
       layout(title = "Farmgate price",
              xaxis = list(title = "Year"),
-             yaxis = list(title = "Price (pound/kg)"),
+             yaxis = list(title = "Price (pound/kg)",
+                          rangemode = "tozero"),
              legend = list(x = 1.05,
                            y = 1,
                            title = list(text = "Legend")),
