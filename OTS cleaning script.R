@@ -35,8 +35,7 @@ writexl::write_xlsx(Beef_df_HS4,"Beef_df_HS4.xlsx")
 AUSNZ_Beef_df_HS4 <- imports_monthly_hs4_country_dispatch_tbl %>%
   filter(hs4_code %in% c("0201", "0202"),
          country_name_dispatch %in% c("Australia", "New Zealand"),
-         year >= 2020,
-         year <= 2025) %>%
+         year >= 2020) %>%
   group_by(country_name_dispatch, year, month)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
@@ -62,8 +61,7 @@ writexl::write_xlsx(Beef_df_HS6,"Beef_df_HS6.xlsx")
 AUSNZ_Beef_df_HS6 <- imports_monthly_hs6_country_dispatch_tbl %>%
   filter(hs6_code %in% c("021020", "160250"),
          country_name_dispatch %in% c("Australia", "New Zealand"),
-         year >= 2020,
-         year <= 2025) %>%
+         year >= 2020) %>%
   group_by(country_name_dispatch, year, month)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
@@ -89,8 +87,7 @@ writexl::write_xlsx(Beef_df_CN8,"Beef_df_CN8.xlsx")
 AUSNZ_Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
   filter(com_code %in% c("02061095", "02062991", "02109951", "02109959", "16029061", "16029069"),
          country_name_dispatch %in% c("Australia", "New Zealand"),
-         year >= 2020,
-         year <= 2025) %>%
+         year >= 2020) %>%
   group_by(country_name_dispatch, year, month)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,

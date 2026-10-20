@@ -98,12 +98,11 @@ UK_beef_production_q <- read_excel("UK_beef_production_20260910.xlsx", sheet = "
   mutate(`UK Production` = as.numeric(`UK Production`),
          Quarter = sub(" *\\(.*\\)$", "", Quarter),
          Year_Qs = paste0(Year, "-", Quarter)) %>%
-  filter(Year >= 2020, Year != 2026) %>%
+  filter(Year >= 2020) %>%
   group_by(Year_Qs) %>%
   summarise(`UK Production` = sum(`UK Production`, na.rm = TRUE),
             .groups = "drop") %>%
-  rename(Domestic_production =`UK Production`)%>%
-  filter(!grepl("^2026-", Year_Qs))
+  rename(Domestic_production =`UK Production`)
 
 Global_beef_prices <- read_excel("Global_beef_prices.xlsx") %>%
   mutate(USD_kg = Value * 2.20462262/100)%>% #cent per pound in usd/kg
@@ -220,12 +219,12 @@ Farmgate_comb <- Farmgate_comb  %>%
 #################### Combinations ##################
 
 Combined_UK_production_q <- UK_beef_production_q %>%
-  left_join(GB_beef_prices_q, by = "Year_Qs")%>%
+  #left_join(GB_beef_prices_q, by = "Year_Qs")%>%
   left_join(UK_mass_imports_q, by = "Year_Qs")%>%
   rename(Beef_imports = net_mass)%>%
   left_join(UK_mass_exports_q, by = "Year_Qs")%>%
   rename(Beef_exports = net_mass)%>%
-  left_join(Global_beef_prices_q, by = "Year_Qs")%>%
+  #left_join(Global_beef_prices_q, by = "Year_Qs")%>%
   mutate(Domestic_supply = Domestic_production - Beef_exports,
          Ratio = Beef_imports/(Domestic_supply + Beef_imports) * 100)
 
