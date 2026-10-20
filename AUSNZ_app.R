@@ -468,7 +468,7 @@ ui <- fluidPage(
        
   ),
   
-  ######################   INDEXED COMPARISON  ############################  
+  ######################   BEEF Production  ############################  
   
   div( ### Title and description ####
        class = "analysis-card",
@@ -476,25 +476,34 @@ ui <- fluidPage(
           "UK domestic beef production"),
        p(class = "section-description",
          "This section uses UK domestic production of beef and veal, defined has HS4 codes 0201 and 0202. UK production data and UK farmgate prices are from the Agriculture and Horticulture Development Board (AHDB)."),
-       plotlyOutput("UK_Production_chart", height = "350px"),
+       plotlyOutput("UK_Production_chart", height = "400px"),
+       div(
+         style = "font-size:12px; margin-top:3px;",
+         "Sources: Production data is from DEFRA sources. Mass is defined as carcass weight."
+       ),
        br(),
        
        tabsetPanel(
          tabPanel(
            "UK Beef Supply",
            br(),
-           p(style = "font-size: 14px;",
-             "Domestic Supply is defined as: total domestic production minus UK exports. Prices are not adjusted for inflation."),
+           p(style = "font-size: 16px;",
+             "Domestic Supply is defined as the total domestic production minus UK exports + UK imports. Prices are not adjusted for inflation."),
            br(),
-           plotlyOutput("UK_Production_chart2", height = "350px")
+           plotlyOutput("UK_Production_chart2", height = "400px"),
+           
+           div(
+             style = "font-size:12px; margin-top:3px;",
+             "Sources: Domestic supply is defined here as a combination of DEFRA production data minus OTS UK exports. UK Beef Imports are from HMRC OTS. Carcass weight equivalents."
+           )
          ),
          tabPanel(
            "Import Ratio",
            br(),
-           p(style = "font-size: 14px;",
-             "The ratio of imported beef to domestically produced beef increased rapidly after the TCA came into force."),
+           p(style = "font-size: 16px;",
+             "The Import ratio is defined as the percentage of imports which make up the whole UK domestic supply."),
            br(),
-           plotlyOutput("UK_Ratio_chart", height = "350px")
+           plotlyOutput("UK_Ratio_chart", height = "400px")
          )
        )
        
@@ -509,11 +518,14 @@ ui <- fluidPage(
     ),
     p(
       class = "section-description",
-      "Investigate the relationship between two variables using a
-    dynamic scatter plot and correlation statistics."
+      "The prices are not adjusted for inflation."
     ),
     
     plotlyOutput("UK_Retail_chart", height = "350px"),
+    div(
+      style = "font-size:12px; margin-top:3px;",
+      "Sources: Retail prices are published by ADHB for selected cuts."
+    ),
     br(),
     
     plotlyOutput("Farmgate_chart", height = "350px")
@@ -742,7 +754,7 @@ server <- function(input, output, session) {
       add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
       #add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK Farmgate Price", yaxis = "y2",
                 #line = list(color = "#F46A25", width = 2)) %>%
-      layout(title = "UK Domestic Beef Production has remained broadly constant.",
+      layout(title = "UK Domestic Beef Production has remained broadly constant over the last 5 years.",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
              #yaxis2 = list(title = "Price (pound/kg)",
@@ -758,16 +770,11 @@ server <- function(input, output, session) {
   output$UK_Production_chart2 <- renderPlotly({
     
     plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
-      add_bars(y = ~Domestic_supply, type = "bar", name = "UK Domestic Supply", marker = list(color = "#12436D"))%>%
+      add_bars(y = ~Domestic_supply, type = "bar", name = "UK Production - UK Beef Exports", marker = list(color = "#12436D"))%>%
       add_bars(y = ~Beef_imports, name = "UK Beef Imports",marker = list(color = "#28A197")) %>%
-      add_trace(y = ~USD_kg, type = "scatter", mode = "lines", name = "Global Beef Price", yaxis = "y2",
-                line = list(color = "#F46A25", width = 2)) %>%
-      layout(title = "Domestic Supply v Imported Beef",
+      layout(title = "Domestic Supply of Beef",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt"),
-             yaxis2 = list(title = "Price (USD/kg)",
-                           overlaying = "y",
-                           side = "right"),
              barmode = "stack",
              legend = list(x = 1.05,
                            y = 1,
@@ -780,7 +787,7 @@ server <- function(input, output, session) {
     plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
       add_trace(y = ~Ratio, type = "scatter", mode = "lines", name = "Import percentage of UK Beef Supply",
                 line = list(color = "#F46A25", width = 2)) %>%
-      layout(title = "Import percentage of UK Beef Supply",
+      layout(title = "The percentage of imported beef to domestic supply increased rapidly after the TCA came into force.",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Percentage",
                           rangemode = "tozero"),
