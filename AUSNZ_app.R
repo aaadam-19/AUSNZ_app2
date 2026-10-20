@@ -488,7 +488,7 @@ ui <- fluidPage(
            "UK Beef Supply",
            br(),
            p(style = "font-size: 16px;",
-             "Domestic Supply is defined as the total domestic production minus UK exports + UK imports. Prices are not adjusted for inflation."),
+             "Domestic Supply is defined as the total domestic production - UK exports + UK imports. Prices are not adjusted for inflation."),
            br(),
            plotlyOutput("UK_Production_chart2", height = "400px"),
            
@@ -524,11 +524,15 @@ ui <- fluidPage(
     plotlyOutput("UK_Retail_chart", height = "350px"),
     div(
       style = "font-size:12px; margin-top:3px;",
-      "Sources: Retail prices are published by ADHB for selected cuts."
+      "Sources: Retail prices are published by the Agriculture and Horticulture Development Board (AHDB)."
     ),
     br(),
     
-    plotlyOutput("Farmgate_chart", height = "350px")
+    plotlyOutput("Farmgate_chart", height = "350px"),
+    div(
+      style = "font-size:12px; margin-top:3px;",
+      "Sources: GB Farmgate prices are published by the AHDB. Australian farmgate prices are published by mla 'Over the hook prices'. New Zealand farmgate prices are published by beef and lamb nz. The Global beef price is published by the IMF."
+    )
   ), # close div
   
   div(class = "footer-section",
@@ -536,7 +540,7 @@ ui <- fluidPage(
       div(class = "footer-content",
           p(strong("Data sources:"), "All the data presented is from HMRC OTS, Trademap and The Agriculture and Horticulture Development Board (AHDB)"),
           p(strong("Caveats:"), "-"),
-          p(em("Created by Aadam Akbar 25/08/2026 | For any further questions please get in contact."))
+          p(em("Created by Aadam Akbar 25/10/2026 | For any further questions please get in contact."))
       )
   )
   
@@ -866,7 +870,7 @@ server <- function(input, output, session) {
       add_lines(y = ~all_beef, name = "Average Beef Price", line = list(color = "#F46A25")) %>%
       add_lines(y = ~Steak, name = "Beef steak/joints", line = list(color = "#801650")) %>%
       add_lines(y = ~Minced, name = "Beef minced/diced", line = list(color = "#12436D")) %>%
-      layout(title = "Beef Retail Price",
+      layout(title = "UK retail beef prices have increased rapidly since 2025",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)",
                           rangemode = "tozero"),
@@ -885,7 +889,7 @@ server <- function(input, output, session) {
       add_lines(y = ~Price_AUDkg, name = "Australia", line = list(color = "#801650")) %>%
       add_lines(y = ~Price_pkg, name = "Great Britain", line = list(color = "#12436D")) %>%
       add_lines(y = ~USD_kg, name = "Global Beef Price", line = list(color = "#28A197")) %>%
-      layout(title = "Farmgate price",
+      layout(title = "The UK has the highest farmgate price for beef production",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)",
                           rangemode = "tozero"),
