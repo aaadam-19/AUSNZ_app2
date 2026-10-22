@@ -24,7 +24,7 @@ imports_monthly_hs4_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestr
 
 Beef_df_HS4 <- imports_monthly_hs4_country_dispatch_tbl %>%
   filter(hs4_code %in% c("0201", "0202")) %>%
-  group_by(country_name_dispatch, year)%>%
+  group_by(country_name_dispatch, year, month)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
             .groups = "drop")%>%
@@ -50,7 +50,7 @@ imports_monthly_hs6_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestr
 
 Beef_df_HS6 <- imports_monthly_hs6_country_dispatch_tbl %>%
   filter(hs6_code %in% c("021020", "160250")) %>%
-  group_by(country_name_dispatch, year)%>%
+  group_by(country_name_dispatch, year, month)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
             .groups = "drop")%>%
@@ -76,7 +76,7 @@ imports_monthly_com_country_dispatch_tbl <- tbl(sc,"`prd_dash_lab`.`euit_unrestr
 
 Beef_df_CN8 <- imports_monthly_com_country_dispatch_tbl %>%
   filter(com_code %in% c("02061095", "02062991", "02109951", "02109959", "16029061", "16029069")) %>%
-  group_by(country_name_dispatch, year)%>%
+  group_by(country_name_dispatch, year, month)%>%
   summarise(value     = sum(value)    / 1e6,
             net_mass  = sum(net_mass) / 1e6,
             .groups = "drop")%>%
