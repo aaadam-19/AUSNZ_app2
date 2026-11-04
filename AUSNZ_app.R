@@ -971,7 +971,7 @@ server <- function(input, output, session) {
       add_lines(y = ~Price_AUDkg, name = "Australia", line = list(color = "#801650")) %>%
       add_lines(y = ~Price_pkg, name = "Great Britain", line = list(color = "#12436D")) %>%
       add_lines(y = ~USD_kg, name = "Global Beef Price", line = list(color = "#28A197")) %>%
-      layout(title = "The UK has the highest farmgate price for beef production",
+      layout(title = "The average GB farmgate price for beef has been higher than the global average price since 2021",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)",
                           rangemode = "tozero"),
