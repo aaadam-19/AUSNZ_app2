@@ -582,13 +582,24 @@ ui <- fluidPage(
     div(
       style = "font-size:12px; margin-top:3px;",
       "Sources: GB Farmgate prices are published by the AHDB. Australian farmgate prices are published by mla 'Over the hook prices'. New Zealand farmgate prices are published by beef and lamb nz. The Global beef price is published by the IMF."
+    ),
+    
+    div(
+      style = "font-size:11px; margin-top:5px; color:#666666; line-height:1.4;",
+      HTML(paste0(
+        "<b>Sources</b><br/>",
+        "[1] <a href='https://ahdb.org.uk/beef/gb-deadweight-cattle-prices' target='_blank'>AHDB</a>. GB Farmgate 'deadweight' Cattle Prices.<br/>",
+        "[2] <a href='https://www.mla.com.au/prices-markets/statistics/australian-cattle-oth/' target='_blank'>Meat & Livestock Australia (MLA)</a>. Over the Hook Prices.<br/>",
+        "[3] <a href='https://beeflambnz.com/knowledge-hub/PDF/p-steer-and-heifer-cents-kg' target='_blank'>Beef + Lamb New Zealand</a>. Farmgate Steer and Heifer Prices.<br/>",
+        "[4] <a href='https://data.imf.org/en/Data%20Explorer?datasetUrn=IMF.RES%3AWEO%289.0.0%29&timeseriesName=G001.PBEEF.A' target='_blank'>International Monetary Fund (IMF)</a>. Global Beef Price."
+      ))
     )
   ), # close div
   
   div(class = "footer-section",
       h4("Data sources & caveats", class = "footer-heading"),
       div(class = "footer-content",
-          p(strong("Data sources:"), "All the data presented is from HMRC OTS, Trademap and The Agriculture and Horticulture Development Board (AHDB)"),
+          p(strong("Data sources:"), "All the data presented is from HMRC OTS, Trademap, Defra, The Agriculture and Horticulture Development Board (AHDB) and the ONS for exchange rates."),
           p(strong("Caveats:"), "-"),
           p(em("Created by Aadam Akbar 25/10/2026 | For any further questions please get in contact."))
       )
