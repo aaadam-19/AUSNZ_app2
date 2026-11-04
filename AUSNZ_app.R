@@ -952,7 +952,7 @@ server <- function(input, output, session) {
       add_lines(y = ~all_beef, name = "Average Beef Price", line = list(color = "#F46A25")) %>%
       add_lines(y = ~Steak, name = "Beef steak/joints", line = list(color = "#801650")) %>%
       add_lines(y = ~Minced, name = "Beef minced/diced", line = list(color = "#12436D")) %>%
-      layout(title = "UK retail beef prices have increased rapidly during 2025",
+      layout(title = "UK retail beef prices increased rapidly during 2025",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)",
                           rangemode = "tozero"),
