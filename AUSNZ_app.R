@@ -394,7 +394,7 @@ ui <- fluidPage(
     
     p(
       class = "hero-subtitle",
-      "The aim of this dashboard is to monitor the impact of increasing imports from Australia and New Zealand on UK beef production. "
+      "The aim of this dashboard is to monitor the impact of increasing imports from Australia and New Zealand on UK beef production and prices. "
     )
   ),
   
@@ -418,7 +418,11 @@ ui <- fluidPage(
                     column(6, uiOutput("UK_export_value_box"))
                   ),
                   br(),
-                  plotlyOutput("Beef_export_treemap", height = "500px")
+                  plotlyOutput("Beef_export_treemap", height = "500px"),
+                  div(
+                    style = "font-size:12px; margin-top:1px;",
+                    "Source: ITC Trademap data."
+                  )
          ),
          tabPanel("Imports",
                   fluidRow(
@@ -426,7 +430,11 @@ ui <- fluidPage(
                     column(6, uiOutput("UK_import_value_box"))
                   ),
                   br(),
-                  plotlyOutput("Beef_import_treemap", height = "500px"))
+                  plotlyOutput("Beef_import_treemap", height = "500px"),
+                  div(
+                    style = "font-size:12px; margin-top:1px;",
+                    "Source: ITC Trademap data."
+                  ))
        )
        
   ),
@@ -436,7 +444,7 @@ ui <- fluidPage(
        h2(class = "section-title",
           "UK Beef Imports"),
        p(class = "section-description",
-         "This section uses HMRC OTS data. Here 'Beef' is defined as the following codes:
+         "This section uses HMRC OTS data, using country of dispatch data. Here 'Beef' is defined as the Australia/New Zealand TRQ codes, as the follows:
          0201, 0202, 021020, 160250, 02061095, 02062991, 02109951, 02109959, 16029061 and 16029069."),
        
        h3(class = "subsection-title",
@@ -456,7 +464,7 @@ ui <- fluidPage(
                     9, offset = 3,
                     div(
                       style = "font-size:12px; margin-top:1px;",
-                      "Source: HMRC OTS data."
+                      "Source: HMRC OTS data, volumes are at product weight."
                     )
                   )
                 
@@ -467,9 +475,10 @@ ui <- fluidPage(
                                    choices = c("Net Mass (kt)" = "net_mass",
                                                "Value (£m)" = "value")))),
        p(style = "font-size: 16px;",
-         "Net mass is a more accurate measure of how beef imports have changed overtime. Value is skewed due by inflationary effects.
-         Since the agreement came into force in 2023 there has been an increase in imports from Australia and New Zealand, particularly in 2025.
-         However, the total annual level of imports has remained stable from 2019 onwards, indicating that these imports have replaced declining EU imports."),
+         "Net mass is a more accurate measure of how beef imports have changed overtime, becuase value is skewed due by inflationary effects.
+         Since the agreements came into force in 2023 there has been an increase in imports from Australia and New Zealand, particularly in 2025.
+         However, the total annual level of beef imports has remained stable from 2019 onwards, indicating that these imports have replaced declining EU imports.
+         The net mass of UK Beef Imports have remained stable since 2019, with a changing composition of importers."),
        br(),
        
        fluidRow(
@@ -489,7 +498,8 @@ ui <- fluidPage(
                                    choices = c("Net Mass (kt)" = "net_mass",
                                                "Value (£m)" = "value")))),
        p(style = "font-size: 16px;",
-         "Beef imports from Australia and New Zealand have increased since the entry into force of the FTAs, with a significant increase seen from July 2025 onwards."),
+         "Beef imports from Australia and New Zealand have increased since the entry into force of the FTAs, with a significant increase seen from July 2025 onwards.
+         Although volumes have increased, overall imports remain stable. "),
        br(),
        
        fluidRow(
@@ -509,37 +519,36 @@ ui <- fluidPage(
        h2(class = "section-title",
           "UK domestic beef production"),
        p(class = "section-description",
-         "This section uses UK domestic production of beef and veal, defined has HS4 codes 0201 and 0202. UK production data is published by DEFRA."),
+         "This section uses UK domestic production of beef and veal as published by Defra."),
        p(style = "font-size: 16px;",
          "Beef production shows some seasonality, with Q4 showing the highest data points for each year."),
        br(),
        plotlyOutput("UK_Production_chart", height = "400px"),
        div(
          style = "font-size:12px; margin-top:3px;",
-         "Sources: Production data is from DEFRA's accreditied offical statistics: Latest cattle, sheep and pig slaughter statistics. Mass is defined as carcass weight."
+         "Sources: Production data is from Defra's accreditied offical statistics: Latest cattle, sheep and pig slaughter statistics. Mass is defined as carcass weight."
        ),
        br(),
        
        tabsetPanel(
          tabPanel(
-           "UK Beef Supply",
+           "UK supplies of Beef & Veal",
            br(),
            p(style = "font-size: 16px;",
-             "Domestic Supply is defined as the Total Domestic Production - UK exports + UK imports. Similarly to domestic production, there is evidence of seasonality with Q4 showing the largest domestic supply of beef.
-             Prices are not adjusted for inflation."),
+             "Domestic Supply is defined as the Total Domestic Production - UK exports + UK imports. Similarly to domestic production, there is evidence of seasonality with Q4 showing the largest domestic supply of beef."),
            br(),
            plotlyOutput("UK_Production_chart2", height = "400px"),
            
            div(
              style = "font-size:12px; margin-top:3px;",
-             "Sources: Domestic supply is defined here as a combination of DEFRA production data minus OTS UK exports. UK Beef Imports are from HMRC OTS. Mass is defined as carcass weight."
+             "Sources: Domestic supply is defined here as a combination of Defra production data minus OTS UK exports. UK Beef Imports are from HMRC OTS. Mass is defined as carcass weight."
            )
          ),
          tabPanel(
            "Import Ratio",
            br(),
            p(style = "font-size: 16px;",
-             "The Import ratio is defined as the percentage of imports which make up the whole UK domestic supply."),
+             "The Import ratio is defined as imports as a proportion of UK domestic supply (Production - Exports + Imports)."),
            br(),
            plotlyOutput("UK_Ratio_chart", height = "400px")
          )
@@ -552,12 +561,15 @@ ui <- fluidPage(
     class = "analysis-card",
     h2(
       class = "section-title",
-      "Retail Prices"
+      "Retail & Farmgate Prices"
     ),
     p(
       class = "section-description",
       "The prices are not adjusted for inflation."
     ),
+    p(style = "font-size: 16px;",
+      "All prices are shown in GBP, with the farmgate prices converted to GBP using the average exchange rate from 2021-2026."),
+    br(),
     
     plotlyOutput("UK_Retail_chart", height = "350px"),
     div(
@@ -607,7 +619,7 @@ server <- function(input, output, session) {
             customdata = ~Percentage,
             hovertemplate = paste(
               "<b>%{label}</b><br>",
-              "Exports: £%{value}m<br>",
+              "Exports: £%{value:,.0f}m<br>",
               "World Share: %{customdata:.1f}%<extra></extra>")) %>%
       layout(title = paste("Top", input$top_n, "Beef Exporters,", input$year))
   })
@@ -633,7 +645,7 @@ server <- function(input, output, session) {
             customdata = ~Percentage,
             hovertemplate = paste(
               "<b>%{label}</b><br>",
-              "Imports: £%{value}m<br>",
+              "Imports: £%{value:,.0f}m<br>",
               "World Share: %{customdata:.1f}%<extra></extra>")) %>%
       layout(title = paste("Top", input$top_n, "Beef Importers,", input$year))
   })
@@ -684,10 +696,15 @@ server <- function(input, output, session) {
             labels = ~country_name_dispatch,
             parents = "",
             values = ~total,
-            textinfo = "label+value+percent parent",
+            text = ~paste0(
+              format(round(total, 1), big.mark = ",", nsmall = 1),
+              "<br>",
+              round(100 * total / sum(total), 1), "%"
+            ),
+            textinfo = "label+text",
             hovertemplate = paste0("<b>%{label}</b><br>",
-                                   metric_label(), ": %{value}<br>",
-                                   "%{percentParent}<extra></extra>")) %>%
+                                   metric_label(), ": %{value:.1f}<br>",
+                                   "%{percentParent:.2f}<extra></extra>")) %>%
       layout(title = paste("Top", input$tree_top_n, "UK Beef Import Sources,", input$tree_year),
              margin = list(
                t = 50,
@@ -738,8 +755,9 @@ server <- function(input, output, session) {
     df <- Total_imports_by_year()
     
     plot_ly(df, x = ~year, y = ~total, color = ~group_label,
-            colors = group_colors, type = "bar") %>%
-      layout(title = "UK Beef Imports have remained stable since 2019, with a changing composition of importers.",
+            colors = group_colors, type = "bar",
+            hovertemplate = paste0("<b>%{fullData.name}</b><br>","Year: %{x}<br>", metric_label(), ": %{y:,.1f}<extra></extra>")) %>%
+      layout(title = "UK Beef Imports by Year",
              xaxis = list(title = "Year", type = "category"),
              yaxis = list(title = metric_label()),
              barmode = "stack",
@@ -761,42 +779,43 @@ server <- function(input, output, session) {
     "New Zealand"               = "#F46A25"
   )
   
+  eif_date <- as.Date("2023-05-31")
+  
   output$AUSNZ_imports_chart <- renderPlotly({
     df <- AUSNZ_Beef_imports_comb
     
+    max_y <- df %>%
+      group_by(Date) %>%
+      summarise(total = sum(.data[[input$metric_2]], na.rm = TRUE),
+                .groups = "drop") %>%
+      summarise(max_total = max(total)) %>%
+      pull(max_total)
+    
     plot_ly(df, x = ~Date, y = ~.data[[input$metric_2]], color = ~country_name_dispatch,
-            colors = group_colors_2, type = "bar") %>%
-      layout(title = "Monthly UK Beef Imports from Australia and New Zealand have increased substantially since 2025",
+            colors = group_colors_2, type = "bar", hovertemplate = paste0("<b>%{fullData.name}</b><br>","Date: %{x}<br>", metric_label(), ": %{y:,.1f}<extra></extra>")) %>%
+      add_trace(
+        x = c(as.Date("2023-06-01"), as.Date("2023-06-01")),
+        y = c(0, max_y),
+        type = "scatter",
+        mode = "lines+text",
+        text = c("", "EIF"),
+        textposition = "top right",
+        inherit = FALSE,
+        showlegend = FALSE,
+        name = "EIF",
+        hovertemplate = "EIF : 31/05/2023",
+        line = list(
+          color = "black",
+          width = 2,
+          dash = "dash"
+        )
+      ) %>%
+      layout(title = "Monthly UK Beef Imports from Australia, New Zealand and Rest of World",
              xaxis = list(title = "Date", type = "category",tickangle = 45),
              yaxis = list(title = metric_label2()),
              barmode = "stack",
-             legend = list(title = list(text = "Key")),
-             shapes = list(
-               list(
-                 type = "line",
-                 x0 = as.Date("2023-05-31"),
-                 x1 = as.Date("2023-05-31"),
-                 y0 = 0,
-                 y1 = 1,
-                 yref = "paper",
-                 line = list(
-                   color = "black",
-                   width = 2,
-                   dash = "dash"
-                 )
-               )
-             ),
-             annotations = list(
-               list(
-                 x = as.Date("2023-05-31"),
-                 y = 0.85,
-                 yref = "paper",
-                 text = "EIF",
-                 showarrow = FALSE,
-                 xanchor = "left",
-                 yanchor = "bottom"
-               )
-             ))
+             legend = list(title = list(text = "Key"))
+             )
     
   })
   
@@ -922,7 +941,7 @@ server <- function(input, output, session) {
       add_lines(y = ~all_beef, name = "Average Beef Price", line = list(color = "#F46A25")) %>%
       add_lines(y = ~Steak, name = "Beef steak/joints", line = list(color = "#801650")) %>%
       add_lines(y = ~Minced, name = "Beef minced/diced", line = list(color = "#12436D")) %>%
-      layout(title = "UK retail beef prices have increased rapidly since 2025",
+      layout(title = "UK retail beef prices have increased rapidly during 2025",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)",
                           rangemode = "tozero"),
