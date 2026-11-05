@@ -17,7 +17,7 @@ World_beef_exports <- read_excel("World beef.xlsx")%>%
          "2023" = "Exported value in 2023",
          "2024" =  "Exported value in 2024",
          "2025" =  "Exported value in 2025")%>%
-  pivot_longer(cols = c("2021","2022","2023","2024", "2025") ,
+  pivot_longer(cols = c("2021","2022","2023","2024", "2025") ,                  #### CHANGE FOR FUTURE UPDATE
                names_to = "Year",
                values_to = "Value")%>%
   mutate(Value = Value/ 1e3)%>%
@@ -33,7 +33,7 @@ World_beef_imports <- read_excel("World beef.xlsx", sheet = "Imports")%>%
          "2023" = "Imported value in 2023",
          "2024" =  "Imported value in 2024",
          "2025" =  "Imported value in 2025")%>%
-  pivot_longer(cols = c("2021","2022","2023","2024", "2025") ,
+  pivot_longer(cols = c("2021","2022","2023","2024", "2025") ,                  #### CHANGE FOR FUTURE UPDATE     
                names_to = "Year",
                values_to = "Value")%>%
   mutate(Value = Value/ 1e3)%>%
@@ -81,7 +81,7 @@ Beef_imports <- rbind(Beef_df_HS4, Beef_df_HS6, Beef_df_CN8)%>%
   summarise(value = sum(value),
             net_mass = sum(net_mass),
             .groups = "drop")%>%
-  filter(year != 2026)
+  filter(year != 2026)                                                           #### CHANGE FOR FUTURE UPDATE
 
 Beef_imports_m <- rbind(Beef_df_HS4, Beef_df_HS6, Beef_df_CN8)%>%
   filter(!country_name_dispatch %in% c("Australia", "New Zealand"),
@@ -107,7 +107,7 @@ UK_beef_production <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Be
   summarise(`UK Production` = sum(`UK Production`, na.rm = TRUE),
             .groups = "drop") %>%
   rename(Domestic_production =`UK Production`)%>%
-  filter(Year != 2026)
+  filter(Year != 2026)                                                                                    #### CHANGE FOR FUTURE UPDATE
 
 UK_beef_production_q <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Beef_and_Veal_Qtr") %>%
   mutate(`UK Production` = as.numeric(`UK Production`),
@@ -221,7 +221,7 @@ Farmgate_comb <- GB_beef_prices_q%>%
 
 Farmgate_comb <- bind_rows(Farmgate_comb,AUS_farmprices_EYC)
 
-##### Rates #####
+##### ONS Rates #####
 AUD_5year <-c(1.896)
 NZD_5year <-c(1.918)
 USD_5year <-c(1.297)
@@ -568,14 +568,8 @@ ui <- fluidPage(
       "The prices are not adjusted for inflation."
     ),
     p(style = "font-size: 16px;",
-      "All prices are shown in GBP, with the farmgate prices converted to GBP using the average exchange rate from 2021-2026."),
-    br(),
-    
-    plotlyOutput("UK_Retail_chart", height = "350px"),
-    div(
-      style = "font-size:12px; margin-top:3px;",
-      "Sources: Retail prices are published by the Agriculture and Horticulture Development Board (AHDB)."
-    ),
+      "All prices are shown in GBP, with the farmgate prices converted to GBP using the average exchange rate from 2021-2026 respectively.
+      Farmgate price comparisons are taken using different price indicators from Australia and New Zealand."),
     br(),
     
     plotlyOutput("Farmgate_chart", height = "350px"),
@@ -593,7 +587,15 @@ ui <- fluidPage(
         "[3] <a href='https://beeflambnz.com/knowledge-hub/PDF/p-steer-and-heifer-cents-kg' target='_blank'>Beef + Lamb New Zealand</a>. Farmgate Steer and Heifer Prices.<br/>",
         "[4] <a href='https://data.imf.org/en/Data%20Explorer?datasetUrn=IMF.RES%3AWEO%289.0.0%29&timeseriesName=G001.PBEEF.A' target='_blank'>International Monetary Fund (IMF)</a>. Global Beef Price."
       ))
+    ),
+    
+    
+    plotlyOutput("UK_Retail_chart", height = "350px"),
+    div(
+      style = "font-size:12px; margin-top:3px;",
+      "Sources: Retail prices are published by the Agriculture and Horticulture Development Board (AHDB)."
     )
+    
   ), # close div
   
   div(class = "footer-section",

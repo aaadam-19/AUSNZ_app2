@@ -111,7 +111,7 @@ Beef_imports <- rbind(Beef_df_HS4, Beef_df_HS6, Beef_df_CN8)%>%
   summarise(value = sum(value),
             net_mass = sum(net_mass),
             .groups = "drop")%>%
-  filter(year != 2026)
+  filter(year != 2026)                                                          #### CHANGE FOR FUTURE UPDATE
 
 
 ##################  IMPORT WEIGHT - BONE IN ###################
