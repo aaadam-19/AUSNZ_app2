@@ -233,15 +233,26 @@ Farmgate_comb <- Farmgate_comb  %>%
 
 #################### Combinations ##################
 
-Combined_UK_production_q <- UK_beef_production_q %>%
-  #left_join(GB_beef_prices_q, by = "Year_Qs")%>%
-  left_join(UK_mass_imports_q, by = "Year_Qs")%>%
-  rename(Beef_imports = net_mass)%>%
-  left_join(UK_mass_exports_q, by = "Year_Qs")%>%
-  rename(Beef_exports = net_mass)%>%
-  #left_join(Global_beef_prices_q, by = "Year_Qs")%>%
-  mutate(Domestic_supply = Domestic_production - Beef_exports,
-         Ratio = Beef_imports/(Domestic_supply + Beef_imports) * 100)
+######################  OLD OTS calculations #####################
+#Combined_UK_production_q <- UK_beef_production_q %>%
+#  left_join(UK_mass_imports_q, by = "Year_Qs")%>%
+#  rename(Beef_imports = net_mass)%>%
+#  left_join(UK_mass_exports_q, by = "Year_Qs")%>%
+#  rename(Beef_exports = net_mass)%>%
+#  mutate(Domestic_supply = Domestic_production - Beef_exports,
+#         Ratio = Beef_imports/(Domestic_supply + Beef_imports) * 100)
+######################################################################
+
+Combined_UK_production_q <- read_excel("UK_beef_production_20260910.xlsx", sheet = "Beef_and_Veal_Qtr") %>%
+  mutate(`UK Production` = as.numeric(`UK Production`),
+         Quarter = sub(" *\\(.*\\)$", "", Quarter),
+         Year_Qs = paste0(Year, "-", Quarter)) %>%
+  filter(Year >= 2020) %>%
+  mutate(Production_exports = `UK Production` - `Exported Carcase Meat`,
+         Imports = `Imported Fresh and Chilled` + `Imported Frozen`)%>%
+  mutate(Domestic_Supply = Production_exports + Imports,
+         Ratio = Imports/(Domestic_supply + Imports) * 100)
+  
 
 Combined_production <- UK_beef_production %>%
   left_join(Global_beef_prices, by = "Year")%>%
@@ -561,7 +572,7 @@ ui <- fluidPage(
     class = "analysis-card",
     h2(
       class = "section-title",
-      "Retail & Farmgate Prices"
+      "Farmgate & Retail Prices"
     ),
     p(
       class = "section-description",
@@ -805,7 +816,7 @@ server <- function(input, output, session) {
       pull(max_total)
     
     plot_ly(df, x = ~Date, y = ~.data[[input$metric_2]], color = ~country_name_dispatch,
-            colors = group_colors_2, type = "bar", hovertemplate = paste0("<b>%{fullData.name}</b><br>","Date: %{x}<br>", metric_label(), ": %{y:,.1f}<extra></extra>")) %>%
+            colors = group_colors_2, type = "bar", hovertemplate = paste0("<b>%{fullData.name}</b><br>","Date: %{x}<br>", metric_label2(), ": %{y:,.1f}<extra></extra>")) %>%
       add_trace(
         x = c(as.Date("2023-06-01"), as.Date("2023-06-01")),
         y = c(0, max_y),
@@ -837,7 +848,8 @@ server <- function(input, output, session) {
   output$UK_Production_chart <- renderPlotly({
     
     plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
-      add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"))%>%
+      add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"), 
+               hovertemplate = paste("Quarter: %{x}<br>","Production: %{y:.1f} kt","<extra></extra>"))%>%
       #add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK Farmgate Price", yaxis = "y2",
                 #line = list(color = "#F46A25", width = 2)) %>%
       layout(title = "UK Domestic Beef Production has remained broadly constant over the last 5 years",
