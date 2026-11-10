@@ -566,7 +566,7 @@ ui <- fluidPage(
        
   ), # close div
   
-  ######################   CORRELATION COMPARISON  ############################   
+  ######################   Price COMPARISON  ############################   
   div(
     class = "analysis-card",
     h2(
@@ -575,17 +575,21 @@ ui <- fluidPage(
     ),
     p(
       class = "section-description",
-      "The prices are not adjusted for inflation."
+      "This section shows farmgate and retail price comparisons. The prices are not adjusted for inflation."
     ),
     p(style = "font-size: 16px;",
-      "All prices are shown in GBP, with the farmgate prices converted to GBP using the average exchange rate from 2021-2026 respectively.
-      Farmgate price comparisons are taken using different price indicators from Australia and New Zealand."),
+      "All prices below are shown in GBP, with the Australian and New Zealand farmgate prices converted to GBP using the ONS average exchange rate from 2021-2026 respectively.
+      Farmgate price comparisons are taken using different price indicators published by Australia and New Zealand. As such, these should be viewed as indicators rather direct comparisons. "),
     br(),
     
     plotlyOutput("Farmgate_chart", height = "350px"),
     div(
       style = "font-size:12px; margin-top:3px;",
       "Sources: GB Farmgate prices are published by the AHDB. Australian farmgate prices are published by mla 'Over the hook prices'. New Zealand farmgate prices are published by beef and lamb nz. The Global beef price is published by the IMF."
+    ),
+    div(
+      style = "font-size:12px; margin-top:3px;",
+      "* gaps in the Australian data are due to changes in historic data publishing. "
     ),
     
     div(
@@ -984,11 +988,11 @@ server <- function(input, output, session) {
   output$Farmgate_chart <- renderPlotly({
     
     plot_ly(Farmgate_comb, x = ~Year_Qs)%>%
-      add_lines(y = ~Price_NZDkg, name = "New Zealand", line = list(color = "#F46A25")) %>%
-      add_lines(y = ~Price_AUDkg, name = "Australia", line = list(color = "#801650")) %>%
       add_lines(y = ~Price_pkg, name = "Great Britain", line = list(color = "#12436D")) %>%
+      add_lines(y = ~Price_NZDkg, name = "New Zealand", line = list(color = "#F46A25")) %>%
+      add_lines(y = ~Price_AUDkg, name = "Australia*", line = list(color = "#801650")) %>%
       add_lines(y = ~USD_kg, name = "Global Beef Price", line = list(color = "#28A197")) %>%
-      layout(title = "The average GB farmgate price for beef has been higher than the global average price since 2022",
+      layout(title = "The average GB farmgate price for beef has been higher than the global beef price since 2022 Q3",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Price (pound/kg)",
                           rangemode = "tozero"),
