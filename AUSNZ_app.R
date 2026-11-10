@@ -251,9 +251,8 @@ Combined_UK_production_q <- read_excel("UK_beef_production_20260910.xlsx", sheet
   mutate(Production_exports = `UK Production` - `Exported Carcase Meat`,
          Imports = `Imported Fresh and Chilled` + `Imported Frozen`)%>%
   mutate(Domestic_Supply = Production_exports + Imports,
-         Ratio = Imports/(Domestic_supply + Imports) * 100)
+         Ratio = Imports/(Domestic_Supply + Imports) * 100)
   
-
 Combined_production <- UK_beef_production %>%
   left_join(Global_beef_prices, by = "Year")%>%
   left_join(GB_beef_prices, by = "Year")%>%
@@ -847,7 +846,7 @@ server <- function(input, output, session) {
   
   output$UK_Production_chart <- renderPlotly({
     
-    plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
+    plot_ly(UK_beef_production_q, x = ~Year_Qs)%>%
       add_bars(y = ~Domestic_production, type = "bar", name = "UK Beef Production", marker = list(color = "#12436D"), 
                hovertemplate = paste("Quarter: %{x}<br>","Production: %{y:.1f} kt","<extra></extra>"))%>%
       #add_trace(y = ~Price_pkg, type = "scatter", mode = "lines", name = "UK Farmgate Price", yaxis = "y2",
@@ -868,9 +867,12 @@ server <- function(input, output, session) {
   output$UK_Production_chart2 <- renderPlotly({
     
     plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
-      add_bars(y = ~Domestic_supply, type = "bar", name = "UK Production - UK Beef Exports", marker = list(color = "#12436D"))%>%
-      add_bars(y = ~Beef_imports, name = "UK Beef Imports",marker = list(color = "#28A197")) %>%
-      add_lines(y = ~Domestic_supply + Beef_imports,name = "Total Domestic supply", line = list( color = "#F46A25", width = 3)) %>%
+      add_bars(y = ~Production_exports, type = "bar", name = "UK Production - UK Beef Exports", marker = list(color = "#801650"),
+               hovertemplate = paste0("<b>UK Production - UK Beef Exports</b><br>","Year: %{x}<br>","Mass: %{y:.1f} kt","<extra></extra>"))%>%
+      add_bars(y = ~Imports, name = "UK Beef Imports",marker = list(color = "#28A197"),
+               hovertemplate = paste0("<b>UK Beef Imports</b><br>","Year: %{x}<br>","Mass: %{y:.1f} kt","<extra></extra>")) %>%
+      add_lines(y = ~Domestic_Supply,name = "Total Domestic supply", line = list( color = "#F46A25", width = 3),
+                hovertemplate = paste0("<b>Domestic Supply</b><br>","Year: %{x}<br>","Mass: %{y:.1f} kt","<extra></extra>")) %>%
       layout(title = "Domestic Supply of Beef",
              xaxis = list(title = "Year"),
              yaxis = list(title = "mass, kt",
@@ -886,8 +888,9 @@ server <- function(input, output, session) {
     
     plot_ly(Combined_UK_production_q, x = ~Year_Qs)%>%
       add_trace(y = ~Ratio, type = "scatter", mode = "lines", name = "Import percentage of UK Beef Supply",
-                line = list(color = "#F46A25", width = 2)) %>%
-      layout(title = "The percentage of imported beef to domestic supply increased rapidly after the TCA came into force",
+                line = list(color = "#F46A25", width = 2),
+                hovertemplate = paste0("<b>Import Ratio</b><br>","Year: %{x}<br>","Percentage: %{y:.1f} %","<extra></extra>")) %>%
+      layout(title = "The percentage of imported beef to domestic supply has remained steady since 2022",
              xaxis = list(title = "Year"),
              yaxis = list(title = "Percentage",
                           rangemode = "tozero"),
